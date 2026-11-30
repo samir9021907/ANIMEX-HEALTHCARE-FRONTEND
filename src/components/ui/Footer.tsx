@@ -179,8 +179,6 @@ export const Footer: React.FC<FooterProps> = ({ setActiveTab }) => {
           <a href="#privacy" className="hover:text-slate-300 transition-colors">Privacy Policy</a>
           <span>•</span>
           <a href="#terms" className="hover:text-slate-300 transition-colors">Terms of Service</a>
-          <span>•</span>
-          <button onClick={() => setActiveTab('admin')} className="hover:text-animex-orange-400 transition-colors">{t('cmsAdmin')}</button>
         </div>
       </div>
     </footer>

@@ -4,10 +4,74 @@ export const API_BASE_URL = (import.meta as any).env?.VITE_API_URL || 'https://a
 export const fetchProducts = async () => {
   try {
     const response = await fetch(`${API_BASE_URL}/products`);
-    const data = await response.json();
-    return data;
+    if (response.ok) {
+      const result = await response.json();
+      const list = Array.isArray(result) ? result : result.data;
+      if (Array.isArray(list) && list.length > 0) {
+        localStorage.setItem('animex_live_products', JSON.stringify(list));
+        return list;
+      }
+    }
   } catch (error) {
-    console.warn('Backend API offline or unreachable, using local fallback seed data.', error);
+    console.warn('Backend API offline or sleeping, checking cached bridge:', error);
+  }
+
+  // Fallback to shared localStorage if updated via admin portal on same browser
+  try {
+    const cached = localStorage.getItem('animex_live_products');
+    if (cached) return JSON.parse(cached);
+  } catch (e) {}
+
+  return null;
+};
+
+export const fetchDealers = async () => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/dealers`);
+    if (response.ok) {
+      const result = await response.json();
+      const list = Array.isArray(result) ? result : result.data;
+      if (Array.isArray(list) && list.length > 0) {
+        localStorage.setItem('animex_live_dealers', JSON.stringify(list));
+        return list;
+      }
+    }
+  } catch (error) {
+    console.warn('Dealers backend fetch fallback:', error);
+  }
+
+  try {
+    const cached = localStorage.getItem('animex_live_dealers');
+    if (cached) return JSON.parse(cached);
+  } catch (e) {}
+
+  return null;
+};
+
+export const submitEnquiry = async (enquiryData: any) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/enquiries`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(enquiryData)
+    });
+    return await response.json();
+  } catch (error) {
+    console.warn('Error submitting enquiry to backend:', error);
+    return null;
+  }
+};
+
+export const registerDealer = async (dealerData: any) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/dealers/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dealerData)
+    });
+    return await response.json();
+  } catch (error) {
+    console.warn('Error registering dealer to backend:', error);
     return null;
   }
 };

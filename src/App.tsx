@@ -7,11 +7,11 @@ import { DiseaseSolutionsPage } from './pages/DiseaseSolutionsPage';
 import { DealerLocatorPage } from './pages/DealerLocatorPage';
 import { BlogsPage } from './pages/BlogsPage';
 import { ContactPage } from './pages/ContactPage';
-import { AdminDashboard } from './pages/AdminDashboard';
 import { ProductDetailModal } from './components/ui/ProductDetailModal';
 import { LanguageProvider } from './context/LanguageContext';
 import { Product, Dealer, Enquiry } from './types';
 import { PRODUCTS, CATEGORIES, DISEASES, DEALERS, BLOGS, TESTIMONIALS, FAQS } from './data/seedData';
+import { fetchProducts, fetchDealers, submitEnquiry, registerDealer } from './services/api';
 import { ArrowLeft } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -109,25 +109,48 @@ export const App: React.FC = () => {
     }
   }, [activeTab]);
 
-  // Handlers
-  const handleAddProduct = (newProd: any) => {
-    const created: Product = {
-      id: `prod-${Date.now()}`,
-      slug: newProd.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-      ...newProd
+  // Load Live Data from Neon Cloud DB (via Render Backend)
+  useEffect(() => {
+    const loadLiveWebsiteData = async () => {
+      try {
+        const [liveProds, liveDealers] = await Promise.all([
+          fetchProducts(),
+          fetchDealers()
+        ]);
+        if (liveProds && Array.isArray(liveProds) && liveProds.length > 0) {
+          setProductsList(liveProds);
+        }
+        if (liveDealers && Array.isArray(liveDealers) && liveDealers.length > 0) {
+          setDealersList(liveDealers);
+        }
+      } catch (err) {
+        console.warn('Live backend data fetch notice:', err);
+      }
     };
-    setProductsList([created, ...productsList]);
-  };
 
-  const handleUpdateProduct = (id: string, updatedPayload: any) => {
-    setProductsList(productsList.map(p => p.id === id ? { ...p, ...updatedPayload } : p));
-  };
+    loadLiveWebsiteData();
 
-  const handleDeleteProduct = (id: string) => {
-    setProductsList(productsList.filter(p => p.id !== id));
-  };
+    // Listen to cross-tab updates from Admin Portal
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'animex_live_products' && e.newValue) {
+        try {
+          const updated = JSON.parse(e.newValue);
+          if (Array.isArray(updated)) setProductsList(updated);
+        } catch (err) {}
+      }
+      if (e.key === 'animex_live_dealers' && e.newValue) {
+        try {
+          const updated = JSON.parse(e.newValue);
+          if (Array.isArray(updated)) setDealersList(updated);
+        } catch (err) {}
+      }
+    };
 
-  const handleRegisterDealer = (dealerData: any) => {
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
+
+  const handleRegisterDealer = async (dealerData: any) => {
     const newDlr: Dealer = {
       id: `dlr-${Date.now()}`,
       firmName: dealerData.firmName,
@@ -139,25 +162,19 @@ export const App: React.FC = () => {
       address: dealerData.address,
       status: 'PENDING'
     };
-    setDealersList([newDlr, ...dealersList]);
+    setDealersList(prev => [newDlr, ...prev]);
+    await registerDealer(dealerData);
   };
 
-  const handleApproveDealer = (id: string) => {
-    setDealersList(dealersList.map(d => d.id === id ? { ...d, status: 'APPROVED' } : d));
-  };
-
-  const handleRejectDealer = (id: string) => {
-    setDealersList(dealersList.filter(d => d.id !== id));
-  };
-
-  const handleSubmitEnquiry = (enqData: any) => {
+  const handleSubmitEnquiry = async (enqData: any) => {
     const newEnq: Enquiry = {
       id: `enq-${Date.now()}`,
       ...enqData,
       status: 'PENDING',
       createdAt: new Date().toISOString().split('T')[0]
     };
-    setEnquiriesList([newEnq, ...enquiriesList]);
+    setEnquiriesList(prev => [newEnq, ...prev]);
+    await submitEnquiry(enqData);
   };
 
   return (
@@ -264,28 +281,6 @@ export const App: React.FC = () => {
             <ContactPage
               faqs={FAQS as any}
               onSubmitEnquiry={handleSubmitEnquiry}
-            />
-          )}
-
-          {activeTab === 'admin' && (
-            <AdminDashboard
-              products={productsList}
-              dealers={dealersList}
-              enquiries={enquiriesList}
-              stats={{
-                totalProducts: productsList.length,
-                totalDealers: dealersList.length,
-                pendingDealers: dealersList.filter(d => d.status === 'PENDING').length,
-                totalEnquiries: enquiriesList.length,
-                pendingEnquiries: enquiriesList.filter(e => e.status === 'PENDING').length,
-                totalFarmersServed: '10,000+',
-                monthlyGrowthRate: '+24.5%'
-              }}
-              onAddProduct={handleAddProduct}
-              onUpdateProduct={handleUpdateProduct}
-              onDeleteProduct={handleDeleteProduct}
-              onApproveDealer={handleApproveDealer}
-              onRejectDealer={handleRejectDealer}
             />
           )}
         </main>
