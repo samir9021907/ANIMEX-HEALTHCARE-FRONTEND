@@ -18,7 +18,7 @@ import { ArrowLeft } from 'lucide-react';
 export const App: React.FC = () => {
   const [activeTab, setActiveTabState] = useState<string>(() => {
     const hash = window.location.hash.replace('#/', '').trim();
-    const valid = ['home', 'products', 'disease-solutions', 'dealer-locator', 'blogs', 'contact', 'login'];
+    const valid = ['home', 'products', 'disease-solutions', 'dealer-locator', 'blogs', 'contact'];
     return valid.includes(hash) ? hash : 'home';
   });
   const [tabHistory, setTabHistory] = useState<string[]>([]);
@@ -333,15 +333,6 @@ export const App: React.FC = () => {
             <ContactPage
               faqs={FAQS as any}
               onSubmitEnquiry={handleSubmitEnquiry}
-            />
-          )}
-
-          {activeTab === 'login' && (
-            <AuthPage
-              currentUser={currentUser}
-              onLoginSuccess={handleLoginSuccess}
-              onLogout={handleUserLogout}
-              onNavigateHome={() => setActiveTab('products')}
             />
           )}
         </main>
