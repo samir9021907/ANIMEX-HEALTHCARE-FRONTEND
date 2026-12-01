@@ -463,8 +463,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 onClick={() => switchMode('signup')}
                 className={`flex-1 py-2.5 rounded-xl text-xs font-black transition-all ${
                   mode === 'signup'
-                    ? 'bg-animex-orange-500 text-white shadow-md'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-animex-orange-500'
+                    ? 'bg-animex-blue-600 text-white shadow-md'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-animex-blue-600'
                 }`}
               >
                 Create Account (New User)
