@@ -130,45 +130,23 @@ export const Header: React.FC<HeaderProps> = ({
           </nav>
 
           {/* Quick Actions */}
-          <div className="hidden md:flex items-center gap-2 shrink-0">
+          <div className="hidden md:flex items-center gap-3 shrink-0">
             <button
               onClick={() => {
                 setActiveTab('products');
                 if (onOpenSearch) onOpenSearch();
               }}
-              className="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-animex-blue-50 dark:hover:bg-slate-700 hover:text-animex-blue-600 transition-colors"
+              className="p-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-animex-blue-50 dark:hover:bg-slate-700 hover:text-animex-blue-600 transition-colors"
               title={t('searchPlaceholder')}
             >
               <Search className="w-4 h-4" />
-            </button>
-
-            <button
-              onClick={() => setActiveTab('login')}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold whitespace-nowrap transition-all ${
-                activeTab === 'login'
-                  ? 'bg-animex-blue-600 text-white shadow-md'
-                  : 'bg-gradient-to-r from-animex-orange-500 to-amber-500 hover:from-animex-orange-600 text-white shadow-md shadow-orange-500/20'
-              }`}
-              title={currentUser ? 'View Account Profile' : 'Sign In / Create Account'}
-            >
-              {currentUser ? (
-                <>
-                  <User className="w-3.5 h-3.5" />
-                  <span>Hi, {currentUser.fullName.split(' ')[0]}</span>
-                </>
-              ) : (
-                <>
-                  <LogIn className="w-3.5 h-3.5" />
-                  <span>Sign In</span>
-                </>
-              )}
             </button>
 
             <a
               href="https://wa.me/918999323908?text=Hello%20ANIMEX%20Health%20Care,%20I%20want%20product%20information"
               target="_blank"
               rel="noreferrer"
-              className="flex items-center gap-1.5 bg-gradient-to-r from-animex-green-600 to-emerald-500 text-white px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap shadow-md shadow-emerald-500/20 hover:opacity-95 transition-all hover:scale-105"
+              className="flex items-center gap-2 bg-gradient-to-r from-animex-green-600 to-emerald-500 text-white px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap shadow-md shadow-emerald-500/20 hover:opacity-95 transition-all hover:scale-105"
             >
               <MessageSquare className="w-3.5 h-3.5 fill-current" />
               <span>{t('whatsappInquiry')}</span>
