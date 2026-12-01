@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BrandLogo } from './BrandLogo';
 import { useLanguage } from '../../context/LanguageContext';
 import { isValidEmail, sanitizeEmailInput } from '../../utils/validation';
+import { submitEnquiry } from '../../services/api';
 import { 
   Phone, 
   Mail, 
@@ -20,27 +21,42 @@ interface FooterProps {
 export const Footer: React.FC<FooterProps> = ({ setActiveTab }) => {
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [emailError, setEmailError] = useState('');
+  const [isSubscribing, setIsSubscribing] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
   const { t } = useLanguage();
 
-  const handleNewsletter = (e: React.FormEvent) => {
+  const handleNewsletter = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isValidEmail(newsletterEmail)) {
+    const cleanEmail = newsletterEmail.trim();
+    if (!isValidEmail(cleanEmail)) {
       setEmailError('Please enter a valid email address.');
       return;
     }
     setEmailError('');
+    setIsSubscribing(true);
     try {
       const existing = JSON.parse(localStorage.getItem('animex_newsletter_subscribers') || '[]');
-      existing.push({ email: newsletterEmail.trim(), date: new Date().toLocaleDateString('en-IN') });
-      localStorage.setItem('animex_newsletter_subscribers', JSON.stringify(existing));
+      const alreadyExists = Array.isArray(existing) && existing.some((item: any) => item.email?.toLowerCase() === cleanEmail.toLowerCase());
+      if (!alreadyExists) {
+        existing.unshift({ id: `sub-${Date.now()}`, email: cleanEmail, date: new Date().toLocaleDateString('en-IN'), status: 'SUBSCRIBED' });
+        localStorage.setItem('animex_newsletter_subscribers', JSON.stringify(existing));
+      }
+
+      await submitEnquiry({
+        name: 'Newsletter Subscriber',
+        phone: 'Website Footer',
+        email: cleanEmail,
+        message: 'FOOTER_NEWSLETTER_SUBSCRIPTION'
+      });
+
+      setSubscribed(true);
+      setNewsletterEmail('');
+      setTimeout(() => setSubscribed(false), 6000);
     } catch (err) {
       console.error(err);
+    } finally {
+      setIsSubscribing(false);
     }
-
-    setSubscribed(true);
-    setNewsletterEmail('');
-    setTimeout(() => setSubscribed(false), 6000);
   };
 
   const speciesList = [
@@ -153,7 +169,8 @@ export const Footer: React.FC<FooterProps> = ({ setActiveTab }) => {
               />
               <button
                 type="submit"
-                className="absolute right-1 top-1 bottom-1 bg-animex-orange-500 hover:bg-animex-orange-600 text-white px-3 rounded-lg flex items-center justify-center transition-colors"
+                disabled={isSubscribing}
+                className="absolute right-1 top-1 bottom-1 bg-animex-orange-500 hover:bg-animex-orange-600 disabled:opacity-60 text-white px-3 rounded-lg flex items-center justify-center transition-colors"
               >
                 <Send className="w-3.5 h-3.5" />
               </button>
