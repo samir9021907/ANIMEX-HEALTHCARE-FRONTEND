@@ -61,7 +61,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   onNavigateHome
 }) => {
   type AuthMode = 'signin' | 'signup' | 'forgot';
-  const [mode, setMode] = useState<AuthMode>('signin');
+  const [mode, setMode] = useState<AuthMode>('signup');
   const [signInMethod, setSignInMethod] = useState<'password' | 'otp'>('password');
 
   // Common feedback
@@ -460,17 +460,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             <div className="flex bg-slate-100 dark:bg-slate-800 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700">
               <button
                 type="button"
-                onClick={() => switchMode('signin')}
-                className={`flex-1 py-2.5 rounded-xl text-xs font-black transition-all ${
-                  mode === 'signin'
-                    ? 'bg-animex-blue-600 text-white shadow-md'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-animex-blue-600'
-                }`}
-              >
-                Sign In (Login)
-              </button>
-              <button
-                type="button"
                 onClick={() => switchMode('signup')}
                 className={`flex-1 py-2.5 rounded-xl text-xs font-black transition-all ${
                   mode === 'signup'
@@ -479,6 +468,17 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 }`}
               >
                 Create Account (New User)
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('signin')}
+                className={`flex-1 py-2.5 rounded-xl text-xs font-black transition-all ${
+                  mode === 'signin'
+                    ? 'bg-animex-blue-600 text-white shadow-md'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-animex-blue-600'
+                }`}
+              >
+                Sign In (Login)
               </button>
             </div>
           ) : (
@@ -926,6 +926,17 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   <span>Continue & Verify Mobile OTP</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
+
+                <div className="text-center pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500">
+                  Already have an account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => switchMode('signin')}
+                    className="font-black text-animex-blue-600 dark:text-sky-400 hover:underline"
+                  >
+                    Sign In (Login)
+                  </button>
+                </div>
               </form>
             )
           )}
