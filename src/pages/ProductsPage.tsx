@@ -411,18 +411,21 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                 {selectedCategory === 'ALL' && <Check className="w-3.5 h-3.5" />}
               </button>
 
-              {categories.map((cat) => (
+              {Array.from(new Set([
+                ...categories.map((c) => c.name),
+                ...products.map((p) => p.category).filter(Boolean)
+              ])).map((catName) => (
                 <button
-                  key={cat.id}
-                  onClick={() => setSelectedCategory(cat.name)}
+                  key={catName}
+                  onClick={() => setSelectedCategory(catName)}
                   className={`w-full text-left text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors flex items-center justify-between ${
-                    selectedCategory === cat.name
+                    selectedCategory === catName
                       ? 'bg-animex-blue-50 dark:bg-slate-800 text-animex-blue-600 dark:text-sky-400 font-bold'
                       : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <span>{cat.name}</span>
-                  {selectedCategory === cat.name && <Check className="w-3.5 h-3.5" />}
+                  <span>{catName}</span>
+                  {selectedCategory === catName && <Check className="w-3.5 h-3.5" />}
                 </button>
               ))}
             </div>
