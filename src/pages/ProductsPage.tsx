@@ -47,7 +47,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
   const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [sortBy, setSortBy] = useState<'featured' | 'title' | 'bestseller'>('featured');
+  const [sortBy, setSortBy] = useState<'newest' | 'featured' | 'title' | 'bestseller'>('newest');
   const [wishlist, setWishlist] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem('animex_wishlist_items') || '[]');
@@ -103,6 +103,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
 
       return true;
     }).sort((a, b) => {
+      if (sortBy === 'newest') return 0; // Keep newest-first backend & portal order
       if (sortBy === 'featured') return (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0);
       if (sortBy === 'bestseller') return (b.isBestSeller ? 1 : 0) - (a.isBestSeller ? 1 : 0);
       return a.title.localeCompare(b.title);
@@ -326,6 +327,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
               onChange={(e) => setSortBy(e.target.value as any)}
               className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-xl px-3 py-2.5 outline-none focus:border-animex-orange-500 cursor-pointer"
             >
+              <option value="newest">Latest Added First</option>
               <option value="featured">Featured First</option>
               <option value="bestseller">Bestsellers First</option>
               <option value="title">Alphabetical (A-Z)</option>
