@@ -409,10 +409,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     <div className="max-w-5xl mx-auto px-4 py-10">
       <div className="grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
 
-        {/* LEFT BRAND PANEL (VIBRANT ANIMEX BLUE & ORANGE GRADIENT) */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-animex-blue-800 via-animex-blue-600 to-animex-orange-600 text-white p-8 flex flex-col justify-between relative overflow-hidden">
-          <div className="absolute -top-16 -right-16 w-72 h-72 bg-animex-orange-500/40 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-20 -left-16 w-72 h-72 bg-animex-blue-500/35 rounded-full blur-3xl pointer-events-none" />
+        {/* LEFT BRAND PANEL (BALANCED ANIMEX ROYAL BLUE & VIBRANT ORANGE GRADIENT) */}
+        <div className="lg:col-span-5 bg-[linear-gradient(135deg,#093761_0%,#0F4C81_32%,#EA580C_75%,#F97316_100%)] text-white p-8 flex flex-col justify-between relative overflow-hidden">
+          <div className="absolute -top-12 -right-12 w-72 h-72 bg-animex-orange-500/45 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-20 -left-16 w-72 h-72 bg-animex-orange-600/35 rounded-full blur-3xl pointer-events-none" />
 
           <div className="relative z-10 space-y-6">
             <BrandLogo size="md" className="text-white" />
