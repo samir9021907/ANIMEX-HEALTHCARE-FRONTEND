@@ -406,8 +406,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
   // ─── AUTHENTICATION SPLIT CARD ──────────────────────────────────────────
   return (
-    <div className="max-w-5xl mx-auto px-4 py-10">
-      <div className="grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+    <div className="relative overflow-hidden py-10 sm:py-14 px-4 bg-gradient-to-br from-sky-50 via-white to-orange-50 dark:from-slate-950 dark:via-[#071930] dark:to-[#1D1008]">
+      {/* Subtle Ambient Blue & Orange Page Glow */}
+      <div className="absolute -top-24 -left-24 w-96 h-96 bg-animex-blue-500/15 dark:bg-animex-blue-500/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-animex-orange-500/15 dark:bg-animex-orange-500/20 rounded-full blur-3xl pointer-events-none" />
+
+      <div className="max-w-5xl mx-auto relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-2xl hover:shadow-[0_24px_60px_-12px_rgba(15,76,129,0.28)] dark:hover:shadow-[0_24px_60px_-12px_rgba(249,115,22,0.22)] transition-all duration-500 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
 
         {/* LEFT BRAND PANEL (BALANCED ANIMEX ROYAL BLUE & VIBRANT ORANGE GRADIENT) */}
         <div className="lg:col-span-5 bg-[linear-gradient(135deg,#093761_0%,#0F4C81_32%,#EA580C_75%,#F97316_100%)] text-white p-8 flex flex-col justify-between relative overflow-hidden">
@@ -457,14 +462,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
           {/* Top Mode Tabs */}
           {mode !== 'forgot' ? (
-            <div className="flex bg-slate-100 dark:bg-slate-800 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700">
+            <div className="flex bg-slate-100 dark:bg-slate-800 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 gap-1.5">
               <button
                 type="button"
                 onClick={() => switchMode('signup')}
-                className={`flex-1 py-2.5 rounded-xl text-xs font-black transition-all ${
+                className={`flex-1 py-2.5 rounded-xl text-xs font-black transition-all duration-200 ${
                   mode === 'signup'
-                    ? 'bg-animex-blue-600 text-white shadow-md'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-animex-blue-600'
+                    ? 'bg-gradient-to-r from-animex-blue-600 to-animex-blue-700 text-white shadow-md shadow-animex-blue-600/25'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-animex-blue-600/10 hover:text-animex-blue-600 dark:hover:text-sky-400'
                 }`}
               >
                 Create Account (New User)
@@ -472,10 +477,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               <button
                 type="button"
                 onClick={() => switchMode('signin')}
-                className={`flex-1 py-2.5 rounded-xl text-xs font-black transition-all ${
+                className={`flex-1 py-2.5 rounded-xl text-xs font-black transition-all duration-200 ${
                   mode === 'signin'
-                    ? 'bg-animex-blue-600 text-white shadow-md'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-animex-blue-600'
+                    ? 'bg-gradient-to-r from-animex-blue-600 to-animex-blue-700 text-white shadow-md shadow-animex-blue-600/25'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-animex-blue-600/10 hover:text-animex-blue-600 dark:hover:text-sky-400'
                 }`}
               >
                 Sign In (Login)
@@ -625,7 +630,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
                   <button
                     type="submit"
-                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-animex-blue-600 to-animex-blue-700 hover:from-animex-blue-500 hover:to-animex-blue-600 text-white font-black text-xs shadow-lg transition-all flex items-center justify-center gap-2"
+                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-animex-blue-600 via-animex-blue-700 to-animex-blue-600 hover:from-animex-blue-500 hover:to-animex-orange-500 text-white font-black text-xs shadow-lg hover:shadow-xl hover:shadow-blue-600/25 hover:-translate-y-0.5 active:scale-[0.99] transition-all duration-300 flex items-center justify-center gap-2"
                   >
                     <ShieldCheck className="w-4 h-4" />
                     <span>Sign In Securely</span>
@@ -921,7 +926,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-animex-blue-600 to-animex-blue-700 hover:from-animex-blue-500 hover:to-animex-blue-600 text-white font-black text-xs shadow-lg transition-all flex items-center justify-center gap-2"
+                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-animex-blue-600 via-animex-blue-700 to-animex-blue-600 hover:from-animex-blue-500 hover:to-animex-orange-500 text-white font-black text-xs shadow-lg hover:shadow-xl hover:shadow-blue-600/25 hover:-translate-y-0.5 active:scale-[0.99] transition-all duration-300 flex items-center justify-center gap-2"
                 >
                   <span>Continue & Verify Mobile OTP</span>
                   <ArrowRight className="w-4 h-4" />
@@ -1052,6 +1057,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           )}
 
         </div>
+      </div>
       </div>
     </div>
   );
