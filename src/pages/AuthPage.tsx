@@ -345,7 +345,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     return (
       <div className="max-w-3xl mx-auto px-4 py-12">
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-          <div className="bg-gradient-to-r from-animex-blue-900 via-slate-900 to-animex-blue-950 p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-6">
+          <div className="bg-gradient-to-r from-animex-blue-900 via-slate-900 to-animex-blue-800 p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-6">
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-animex-orange-500 to-amber-500 flex items-center justify-center text-white font-black text-2xl shadow-lg">
                 {currentUser.fullName.charAt(0).toUpperCase()}
@@ -554,8 +554,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   }}
                   className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-bold border transition-all ${
                     signInMethod === 'password'
-                      ? 'bg-animex-blue-50 dark:bg-animex-blue-950/60 border-animex-blue-500 text-animex-blue-600 dark:text-sky-400'
-                      : 'border-slate-200 dark:border-slate-700 text-slate-500'
+                      ? 'bg-animex-blue-500/15 border-animex-blue-500 text-animex-blue-600 dark:text-sky-400'
+                      : 'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-animex-blue-500/50'
                   }`}
                 >
                   <Lock className="w-3.5 h-3.5" />
