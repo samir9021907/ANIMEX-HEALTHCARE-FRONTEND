@@ -203,6 +203,8 @@ export const App: React.FC = () => {
     try {
       localStorage.setItem('animex_current_user', JSON.stringify(user));
     } catch (e) {}
+    setActiveTabState('home');
+    window.history.pushState({ tab: 'home' }, '', '#/home');
   };
 
   const handleUserLogout = () => {
@@ -211,6 +213,21 @@ export const App: React.FC = () => {
       localStorage.removeItem('animex_current_user');
     } catch (e) {}
   };
+
+  if (!currentUser) {
+    return (
+      <LanguageProvider>
+        <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300">
+          <AuthPage
+            currentUser={null}
+            onLoginSuccess={handleLoginSuccess}
+            onLogout={handleUserLogout}
+            onNavigateHome={() => setActiveTab('home')}
+          />
+        </div>
+      </LanguageProvider>
+    );
+  }
 
   return (
     <LanguageProvider>
@@ -222,7 +239,6 @@ export const App: React.FC = () => {
           setActiveTab={setActiveTab}
           darkMode={darkMode}
           setDarkMode={setDarkMode}
-          currentUser={currentUser}
         />
 
         {/* Global Breadcrumb & Back Navigation Strip */}
@@ -337,7 +353,7 @@ export const App: React.FC = () => {
         />
 
         {/* Corporate Brand Footer */}
-        <Footer setActiveTab={setActiveTab} />
+        <Footer setActiveTab={setActiveTab} onLogout={handleUserLogout} />
 
       </div>
     </LanguageProvider>

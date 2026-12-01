@@ -406,12 +406,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
   // ─── AUTHENTICATION SPLIT CARD ──────────────────────────────────────────
   return (
-    <div className="relative overflow-hidden py-10 sm:py-14 px-4 bg-gradient-to-br from-sky-50 via-white to-orange-50 dark:from-slate-950 dark:via-[#071930] dark:to-[#1D1008]">
+    <div className="min-h-screen flex items-center justify-center relative overflow-hidden py-10 sm:py-14 px-4 bg-gradient-to-br from-sky-50 via-white to-orange-50 dark:from-slate-950 dark:via-[#071930] dark:to-[#1D1008]">
       {/* Subtle Ambient Blue & Orange Page Glow */}
       <div className="absolute -top-24 -left-24 w-96 h-96 bg-animex-blue-500/15 dark:bg-animex-blue-500/20 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-animex-orange-500/15 dark:bg-animex-orange-500/20 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="max-w-5xl mx-auto relative z-10">
+      <div className="w-full max-w-5xl mx-auto relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-2xl hover:shadow-[0_24px_60px_-12px_rgba(15,76,129,0.28)] dark:hover:shadow-[0_24px_60px_-12px_rgba(249,115,22,0.22)] transition-all duration-500 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
 
         {/* LEFT BRAND PANEL (BALANCED ANIMEX ROYAL BLUE & VIBRANT ORANGE GRADIENT) */}

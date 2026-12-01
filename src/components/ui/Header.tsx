@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { BrandLogo } from './BrandLogo';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { useLanguage } from '../../context/LanguageContext';
-import { CustomerUser } from '../../types';
 import { 
   PhoneCall, 
   Mail, 
@@ -17,9 +16,7 @@ import {
   MessageSquare,
   Award,
   Stethoscope,
-  Sparkles,
-  User,
-  LogIn
+  Sparkles
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -28,7 +25,6 @@ interface HeaderProps {
   darkMode: boolean;
   setDarkMode: (val: boolean) => void;
   onOpenSearch?: () => void;
-  currentUser?: CustomerUser | null;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -36,8 +32,7 @@ export const Header: React.FC<HeaderProps> = ({
   setActiveTab,
   darkMode,
   setDarkMode,
-  onOpenSearch,
-  currentUser
+  onOpenSearch
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { t } = useLanguage();
@@ -71,14 +66,6 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="hidden lg:inline-block text-slate-300 text-[11px]">
               {t('isoCertified')}
             </span>
-
-            <button
-              onClick={() => setActiveTab('login')}
-              className="flex items-center gap-1.5 bg-gradient-to-r from-animex-orange-500 to-amber-500 hover:from-animex-orange-600 text-white px-3 py-1 rounded-full text-[11px] font-black shadow-md transition-all"
-            >
-              {currentUser ? <User className="w-3 h-3" /> : <LogIn className="w-3 h-3" />}
-              <span>{currentUser ? `Account: ${currentUser.fullName.split(' ')[0]}` : 'Login / Sign Up'}</span>
-            </button>
 
             {/* Language Switcher Dropdown */}
             <LanguageSwitcher variant="topbar" />
@@ -192,16 +179,6 @@ export const Header: React.FC<HeaderProps> = ({
           <LanguageSwitcher variant="mobile" />
 
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-2">
-            <button
-              onClick={() => {
-                setActiveTab('login');
-                setMobileMenuOpen(false);
-              }}
-              className="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl text-sm font-bold bg-gradient-to-r from-animex-orange-500 to-amber-600 text-white shadow-md"
-            >
-              {currentUser ? <User className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
-              <span>{currentUser ? `My Account (${currentUser.fullName.split(' ')[0]})` : 'Sign In / Create Account'}</span>
-            </button>
           </div>
         </div>
       )}
