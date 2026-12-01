@@ -22,7 +22,14 @@ export const App: React.FC = () => {
     return valid.includes(hash) ? hash : 'home';
   });
   const [tabHistory, setTabHistory] = useState<string[]>([]);
-  const [darkMode, setDarkMode] = useState<boolean>(false);
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('animex_theme');
+      return saved ? saved === 'dark' : true;
+    } catch (e) {
+      return true;
+    }
+  });
   const [currentUser, setCurrentUser] = useState<CustomerUser | null>(() => {
     try {
       const saved = localStorage.getItem('animex_current_user');
@@ -110,8 +117,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (darkMode) {
       document.documentElement.classList.add('dark');
+      try { localStorage.setItem('animex_theme', 'dark'); } catch (e) {}
     } else {
       document.documentElement.classList.remove('dark');
+      try { localStorage.setItem('animex_theme', 'light'); } catch (e) {}
     }
   }, [darkMode]);
 
