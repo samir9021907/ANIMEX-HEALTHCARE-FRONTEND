@@ -345,7 +345,7 @@ export const App: React.FC = () => {
         />
 
         {/* Corporate Brand Footer */}
-        <Footer setActiveTab={setActiveTab} onLogout={handleUserLogout} />
+        <Footer setActiveTab={setActiveTab} />
 
       </div>
     </LanguageProvider>

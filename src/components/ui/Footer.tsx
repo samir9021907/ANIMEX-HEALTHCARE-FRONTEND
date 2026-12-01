@@ -16,10 +16,9 @@ import {
 
 interface FooterProps {
   setActiveTab: (tab: string) => void;
-  onLogout?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ setActiveTab, onLogout }) => {
+export const Footer: React.FC<FooterProps> = ({ setActiveTab }) => {
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [emailError, setEmailError] = useState('');
   const [isSubscribing, setIsSubscribing] = useState(false);
@@ -208,14 +207,6 @@ export const Footer: React.FC<FooterProps> = ({ setActiveTab, onLogout }) => {
           <a href="#privacy" className="hover:text-slate-300 transition-colors">Privacy Policy</a>
           <span>•</span>
           <a href="#terms" className="hover:text-slate-300 transition-colors">Terms of Service</a>
-          {onLogout && (
-            <>
-              <span>•</span>
-              <button onClick={onLogout} className="hover:text-animex-orange-400 transition-colors">
-                Sign Out
-              </button>
-            </>
-          )}
         </div>
       </div>
     </footer>
