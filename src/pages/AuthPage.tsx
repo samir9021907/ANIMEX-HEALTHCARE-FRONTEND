@@ -409,45 +409,45 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     <div className="max-w-5xl mx-auto px-4 py-10">
       <div className="grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
 
-        {/* LEFT BRAND PANEL (MATCHING ANIMEX WEBSITE DESIGN) */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-slate-950 via-animex-blue-950 to-slate-900 text-white p-8 flex flex-col justify-between relative overflow-hidden">
-          <div className="absolute -top-20 -right-20 w-64 h-64 bg-animex-orange-500/20 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-20 -left-20 w-64 h-64 bg-animex-green-500/15 rounded-full blur-3xl pointer-events-none" />
+        {/* LEFT BRAND PANEL (VIBRANT ANIMEX BLUE & ORANGE GRADIENT) */}
+        <div className="lg:col-span-5 bg-gradient-to-br from-animex-blue-800 via-animex-blue-600 to-animex-orange-600 text-white p-8 flex flex-col justify-between relative overflow-hidden">
+          <div className="absolute -top-16 -right-16 w-72 h-72 bg-animex-orange-500/40 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-20 -left-16 w-72 h-72 bg-animex-blue-500/35 rounded-full blur-3xl pointer-events-none" />
 
           <div className="relative z-10 space-y-6">
             <BrandLogo size="md" className="text-white" />
 
             <div>
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-animex-orange-500/20 text-animex-orange-400 border border-animex-orange-500/30">
-                <Sparkles className="w-3 h-3" />
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-white/15 text-amber-200 border border-white/25 backdrop-blur-sm">
+                <Sparkles className="w-3 h-3 text-amber-300" />
                 <span>Farmer & Dealer Account</span>
               </span>
-              <h1 className="text-2xl sm:text-3xl font-black mt-3 leading-tight">
+              <h1 className="text-2xl sm:text-3xl font-black mt-3 leading-tight text-white drop-shadow-sm">
                 Welcome to ANIMEX Animal Health Care
               </h1>
-              <p className="text-xs text-slate-300 mt-2 leading-relaxed">
+              <p className="text-xs text-blue-50/90 mt-2 leading-relaxed">
                 Create your free account or sign in with Mobile OTP for quick veterinary quotations, dealer updates, and livestock care support.
               </p>
             </div>
 
-            <div className="space-y-3 pt-2 text-xs text-slate-200">
+            <div className="space-y-3 pt-2 text-xs text-white/95">
               <div className="flex items-center gap-3">
-                <CheckCircle2 className="w-4 h-4 text-animex-green-400 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
                 <span>Quick Mobile OTP & Password Sign In</span>
               </div>
               <div className="flex items-center gap-3">
-                <CheckCircle2 className="w-4 h-4 text-animex-green-400 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
                 <span>Auto-fill contact details for WhatsApp quotes</span>
               </div>
               <div className="flex items-center gap-3">
-                <CheckCircle2 className="w-4 h-4 text-animex-green-400 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
                 <span>Save favorite supplements & mineral mixes</span>
               </div>
             </div>
           </div>
 
-          <div className="relative z-10 pt-8 border-t border-slate-800/80 mt-8 text-[11px] text-slate-400 flex items-center gap-2">
-            <PhoneCall className="w-4 h-4 text-animex-orange-400 shrink-0" />
+          <div className="relative z-10 pt-8 border-t border-white/20 mt-8 text-[11px] text-white/90 flex items-center gap-2">
+            <PhoneCall className="w-4 h-4 text-amber-200 shrink-0" />
             <span>Need Help? Toll-Free: <strong className="text-white">1800-123-4567</strong></span>
           </div>
         </div>
