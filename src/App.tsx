@@ -239,6 +239,7 @@ export const App: React.FC = () => {
           setActiveTab={setActiveTab}
           darkMode={darkMode}
           setDarkMode={setDarkMode}
+          onLogout={handleUserLogout}
         />
 
         {/* Global Breadcrumb & Back Navigation Strip */}
