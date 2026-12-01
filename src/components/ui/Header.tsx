@@ -72,6 +72,14 @@ export const Header: React.FC<HeaderProps> = ({
               {t('isoCertified')}
             </span>
 
+            <button
+              onClick={() => setActiveTab('login')}
+              className="flex items-center gap-1.5 bg-gradient-to-r from-animex-orange-500 to-amber-500 hover:from-animex-orange-600 text-white px-3 py-1 rounded-full text-[11px] font-black shadow-md transition-all"
+            >
+              {currentUser ? <User className="w-3 h-3" /> : <LogIn className="w-3 h-3" />}
+              <span>{currentUser ? `Account: ${currentUser.fullName.split(' ')[0]}` : 'Login / Sign Up'}</span>
+            </button>
+
             {/* Language Switcher Dropdown */}
             <LanguageSwitcher variant="topbar" />
 
@@ -100,7 +108,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* Desktop Navigation Menu */}
-          <nav className="hidden lg:flex items-center gap-1 bg-slate-100/60 dark:bg-slate-900/60 p-1.5 rounded-full border border-slate-200/50 dark:border-slate-800">
+          <nav className="hidden lg:flex items-center gap-1 bg-slate-100/60 dark:bg-slate-900/60 p-1 rounded-full border border-slate-200/50 dark:border-slate-800">
             {navLinks.map((link) => {
               const Icon = link.icon;
               const isActive = activeTab === link.id;
@@ -108,7 +116,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   key={link.id}
                   onClick={() => setActiveTab(link.id)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all ${
+                  className={`flex items-center gap-1.5 px-2.5 xl:px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
                     isActive
                       ? 'bg-animex-blue-600 text-white shadow-md shadow-animex-blue-600/25 scale-[1.02]'
                       : 'text-slate-700 dark:text-slate-300 hover:text-animex-blue-600 dark:hover:text-sky-400 hover:bg-white/60 dark:hover:bg-slate-800/60'
@@ -122,13 +130,13 @@ export const Header: React.FC<HeaderProps> = ({
           </nav>
 
           {/* Quick Actions */}
-          <div className="hidden md:flex items-center gap-2.5">
+          <div className="hidden md:flex items-center gap-2 shrink-0">
             <button
               onClick={() => {
                 setActiveTab('products');
                 if (onOpenSearch) onOpenSearch();
               }}
-              className="p-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-animex-blue-50 dark:hover:bg-slate-700 hover:text-animex-blue-600 transition-colors"
+              className="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-animex-blue-50 dark:hover:bg-slate-700 hover:text-animex-blue-600 transition-colors"
               title={t('searchPlaceholder')}
             >
               <Search className="w-4 h-4" />
@@ -136,23 +144,21 @@ export const Header: React.FC<HeaderProps> = ({
 
             <button
               onClick={() => setActiveTab('login')}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold transition-all border ${
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold whitespace-nowrap transition-all ${
                 activeTab === 'login'
-                  ? 'bg-animex-orange-500 text-white border-animex-orange-500 shadow-md'
-                  : currentUser
-                  ? 'bg-animex-blue-50 dark:bg-slate-800 text-animex-blue-700 dark:text-sky-300 border-animex-blue-200 dark:border-slate-700 hover:border-animex-orange-500'
-                  : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-animex-orange-500 hover:text-animex-orange-500'
+                  ? 'bg-animex-blue-600 text-white shadow-md'
+                  : 'bg-gradient-to-r from-animex-orange-500 to-amber-500 hover:from-animex-orange-600 text-white shadow-md shadow-orange-500/20'
               }`}
               title={currentUser ? 'View Account Profile' : 'Sign In / Create Account'}
             >
               {currentUser ? (
                 <>
-                  <User className="w-3.5 h-3.5 text-animex-orange-500" />
+                  <User className="w-3.5 h-3.5" />
                   <span>Hi, {currentUser.fullName.split(' ')[0]}</span>
                 </>
               ) : (
                 <>
-                  <LogIn className="w-3.5 h-3.5 text-animex-orange-500" />
+                  <LogIn className="w-3.5 h-3.5" />
                   <span>Sign In</span>
                 </>
               )}
@@ -162,7 +168,7 @@ export const Header: React.FC<HeaderProps> = ({
               href="https://wa.me/918999323908?text=Hello%20ANIMEX%20Health%20Care,%20I%20want%20product%20information"
               target="_blank"
               rel="noreferrer"
-              className="flex items-center gap-2 bg-gradient-to-r from-animex-green-600 to-emerald-500 text-white px-4 py-2 rounded-full text-xs font-bold shadow-md shadow-emerald-500/20 hover:opacity-95 transition-all hover:scale-105"
+              className="flex items-center gap-1.5 bg-gradient-to-r from-animex-green-600 to-emerald-500 text-white px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap shadow-md shadow-emerald-500/20 hover:opacity-95 transition-all hover:scale-105"
             >
               <MessageSquare className="w-3.5 h-3.5 fill-current" />
               <span>{t('whatsappInquiry')}</span>
