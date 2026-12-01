@@ -921,7 +921,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-animex-orange-500 to-amber-600 hover:from-animex-orange-600 text-white font-black text-xs shadow-lg transition-all flex items-center justify-center gap-2"
+                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-animex-blue-600 to-animex-blue-700 hover:from-animex-blue-500 hover:to-animex-blue-600 text-white font-black text-xs shadow-lg transition-all flex items-center justify-center gap-2"
                 >
                   <span>Continue & Verify Mobile OTP</span>
                   <ArrowRight className="w-4 h-4" />
