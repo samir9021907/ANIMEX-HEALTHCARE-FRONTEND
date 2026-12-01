@@ -100,3 +100,14 @@ export interface AdminStats {
   totalFarmersServed: string;
   monthlyGrowthRate: string;
 }
+
+export interface CustomerUser {
+  id: string;
+  fullName: string;
+  phone: string;
+  email: string;
+  district: string;
+  role: 'Farmer / Dairy Owner' | 'Veterinary Doctor' | 'Medical Store / Dealer';
+  password: string;
+  createdAt: string;
+}

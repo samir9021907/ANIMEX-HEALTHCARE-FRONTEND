@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BrandLogo } from './BrandLogo';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { useLanguage } from '../../context/LanguageContext';
+import { CustomerUser } from '../../types';
 import { 
   PhoneCall, 
   Mail, 
@@ -16,7 +17,9 @@ import {
   MessageSquare,
   Award,
   Stethoscope,
-  Sparkles
+  Sparkles,
+  User,
+  LogIn
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -25,6 +28,7 @@ interface HeaderProps {
   darkMode: boolean;
   setDarkMode: (val: boolean) => void;
   onOpenSearch?: () => void;
+  currentUser?: CustomerUser | null;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -32,7 +36,8 @@ export const Header: React.FC<HeaderProps> = ({
   setActiveTab,
   darkMode,
   setDarkMode,
-  onOpenSearch
+  onOpenSearch,
+  currentUser
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { t } = useLanguage();
@@ -117,7 +122,7 @@ export const Header: React.FC<HeaderProps> = ({
           </nav>
 
           {/* Quick Actions */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden md:flex items-center gap-2.5">
             <button
               onClick={() => {
                 setActiveTab('products');
@@ -127,6 +132,30 @@ export const Header: React.FC<HeaderProps> = ({
               title={t('searchPlaceholder')}
             >
               <Search className="w-4 h-4" />
+            </button>
+
+            <button
+              onClick={() => setActiveTab('login')}
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold transition-all border ${
+                activeTab === 'login'
+                  ? 'bg-animex-orange-500 text-white border-animex-orange-500 shadow-md'
+                  : currentUser
+                  ? 'bg-animex-blue-50 dark:bg-slate-800 text-animex-blue-700 dark:text-sky-300 border-animex-blue-200 dark:border-slate-700 hover:border-animex-orange-500'
+                  : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-animex-orange-500 hover:text-animex-orange-500'
+              }`}
+              title={currentUser ? 'View Account Profile' : 'Sign In / Create Account'}
+            >
+              {currentUser ? (
+                <>
+                  <User className="w-3.5 h-3.5 text-animex-orange-500" />
+                  <span>Hi, {currentUser.fullName.split(' ')[0]}</span>
+                </>
+              ) : (
+                <>
+                  <LogIn className="w-3.5 h-3.5 text-animex-orange-500" />
+                  <span>Sign In</span>
+                </>
+              )}
             </button>
 
             <a
@@ -179,7 +208,16 @@ export const Header: React.FC<HeaderProps> = ({
           <LanguageSwitcher variant="mobile" />
 
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-2">
-            
+            <button
+              onClick={() => {
+                setActiveTab('login');
+                setMobileMenuOpen(false);
+              }}
+              className="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl text-sm font-bold bg-gradient-to-r from-animex-orange-500 to-amber-600 text-white shadow-md"
+            >
+              {currentUser ? <User className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
+              <span>{currentUser ? `My Account (${currentUser.fullName.split(' ')[0]})` : 'Sign In / Create Account'}</span>
+            </button>
           </div>
         </div>
       )}

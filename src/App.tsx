@@ -7,17 +7,30 @@ import { DiseaseSolutionsPage } from './pages/DiseaseSolutionsPage';
 import { DealerLocatorPage } from './pages/DealerLocatorPage';
 import { BlogsPage } from './pages/BlogsPage';
 import { ContactPage } from './pages/ContactPage';
+import { AuthPage } from './pages/AuthPage';
 import { ProductDetailModal } from './components/ui/ProductDetailModal';
 import { LanguageProvider } from './context/LanguageContext';
-import { Product, Dealer, Enquiry } from './types';
+import { Product, Dealer, Enquiry, CustomerUser } from './types';
 import { PRODUCTS, CATEGORIES, DISEASES, DEALERS, BLOGS, TESTIMONIALS, FAQS } from './data/seedData';
 import { fetchProducts, fetchDealers, submitEnquiry, registerDealer } from './services/api';
 import { ArrowLeft } from 'lucide-react';
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTabState] = useState<string>('home');
+  const [activeTab, setActiveTabState] = useState<string>(() => {
+    const hash = window.location.hash.replace('#/', '').trim();
+    const valid = ['home', 'products', 'disease-solutions', 'dealer-locator', 'blogs', 'contact', 'login'];
+    return valid.includes(hash) ? hash : 'home';
+  });
   const [tabHistory, setTabHistory] = useState<string[]>([]);
   const [darkMode, setDarkMode] = useState<boolean>(false);
+  const [currentUser, setCurrentUser] = useState<CustomerUser | null>(() => {
+    try {
+      const saved = localStorage.getItem('animex_current_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch (e) {
+      return null;
+    }
+  });
   
   // App Data States
   const [productsList, setProductsList] = useState<Product[]>(PRODUCTS as any);
@@ -185,6 +198,20 @@ export const App: React.FC = () => {
     return await submitEnquiry(enqData);
   };
 
+  const handleLoginSuccess = (user: CustomerUser) => {
+    setCurrentUser(user);
+    try {
+      localStorage.setItem('animex_current_user', JSON.stringify(user));
+    } catch (e) {}
+  };
+
+  const handleUserLogout = () => {
+    setCurrentUser(null);
+    try {
+      localStorage.removeItem('animex_current_user');
+    } catch (e) {}
+  };
+
   return (
     <LanguageProvider>
       <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300">
@@ -195,6 +222,7 @@ export const App: React.FC = () => {
           setActiveTab={setActiveTab}
           darkMode={darkMode}
           setDarkMode={setDarkMode}
+          currentUser={currentUser}
         />
 
         {/* Global Breadcrumb & Back Navigation Strip */}
@@ -289,6 +317,15 @@ export const App: React.FC = () => {
             <ContactPage
               faqs={FAQS as any}
               onSubmitEnquiry={handleSubmitEnquiry}
+            />
+          )}
+
+          {activeTab === 'login' && (
+            <AuthPage
+              currentUser={currentUser}
+              onLoginSuccess={handleLoginSuccess}
+              onLogout={handleUserLogout}
+              onNavigateHome={() => setActiveTab('products')}
             />
           )}
         </main>
