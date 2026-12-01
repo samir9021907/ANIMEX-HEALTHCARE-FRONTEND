@@ -162,8 +162,16 @@ export const App: React.FC = () => {
       address: dealerData.address,
       status: 'PENDING'
     };
-    setDealersList(prev => [newDlr, ...prev]);
-    await registerDealer(dealerData);
+    const res = await registerDealer(dealerData);
+    const savedDealer = res?.data || newDlr;
+    setDealersList(prev => {
+      const updated = [savedDealer, ...prev];
+      try {
+        localStorage.setItem('animex_live_dealers', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
+    return res;
   };
 
   const handleSubmitEnquiry = async (enqData: any) => {
@@ -174,7 +182,7 @@ export const App: React.FC = () => {
       createdAt: new Date().toISOString().split('T')[0]
     };
     setEnquiriesList(prev => [newEnq, ...prev]);
-    await submitEnquiry(enqData);
+    return await submitEnquiry(enqData);
   };
 
   return (

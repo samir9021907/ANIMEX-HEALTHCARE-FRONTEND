@@ -1,5 +1,12 @@
 import React, { useState } from 'react';
 import { Product } from '../../types';
+import {
+  sanitizeAlphaText,
+  sanitizePhoneDigits,
+  isValidIndianPhone,
+  formatIndianPhone,
+  hasMinLetters
+} from '../../utils/validation';
 import { 
   X, 
   CheckCircle2, 
@@ -13,7 +20,8 @@ import {
   ChevronRight,
   PhoneCall,
   ZoomIn,
-  ArrowLeft
+  ArrowLeft,
+  AlertCircle
 } from 'lucide-react';
 
 interface ProductDetailModalProps {
@@ -25,7 +33,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({ product,
   const [selectedPack, setSelectedPack] = useState<string>('');
   const [inquiryName, setInquiryName] = useState('');
   const [inquiryPhone, setInquiryPhone] = useState('');
-  const [inquiryMsg, setInquiryMsg] = useState('');
+  const [inquiryError, setInquiryError] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [isImageFullOpen, setIsImageFullOpen] = useState(false);
 
@@ -35,19 +43,27 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({ product,
 
   const handleInquirySubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (inquiryName && inquiryPhone) {
-      const messageText = `Hello ANIMEX Health Care,\n\nI want product inquiry / quote for:\n📦 Product: ${product.title}\n📏 Pack Size: ${currentPack}\n\n👤 Name: ${inquiryName}\n📞 Phone: ${inquiryPhone}`;
-      const waUrl = `https://wa.me/918999323908?text=${encodeURIComponent(messageText)}`;
-
-      // Automatically launch WhatsApp with pre-filled inquiry details
-      window.open(waUrl, '_blank');
-
-      setSubmitted(true);
-      setTimeout(() => {
-        setSubmitted(false);
-        onClose();
-      }, 3000);
+    if (!inquiryName.trim() || inquiryName.trim().length < 3 || !hasMinLetters(inquiryName, 3)) {
+      setInquiryError('Please enter valid name (letters only, min 3 chars).');
+      return;
     }
+    if (!isValidIndianPhone(inquiryPhone)) {
+      setInquiryError('Please enter valid 10-digit mobile number starting with 6-9.');
+      return;
+    }
+    setInquiryError('');
+    const formattedPhone = formatIndianPhone(inquiryPhone);
+    const messageText = `Hello ANIMEX Health Care,\n\nI want product inquiry / quote for:\n📦 Product: ${product.title}\n📏 Pack Size: ${currentPack}\n\n👤 Name: ${inquiryName.trim()}\n📞 Phone: ${formattedPhone}`;
+    const waUrl = `https://wa.me/918999323908?text=${encodeURIComponent(messageText)}`;
+
+    // Automatically launch WhatsApp with pre-filled inquiry details
+    window.open(waUrl, '_blank');
+
+    setSubmitted(true);
+    setTimeout(() => {
+      setSubmitted(false);
+      onClose();
+    }, 3000);
   };
 
   return (
@@ -217,31 +233,49 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({ product,
                 <span>Redirecting your inquiry for {product.title} to WhatsApp! Our executive will connect shortly.</span>
               </div>
             ) : (
-              <form onSubmit={handleInquirySubmit} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <input
-                  type="text"
-                  required
-                  value={inquiryName}
-                  onChange={(e) => setInquiryName(e.target.value)}
-                  placeholder="Your Name *"
-                  className="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-animex-orange-500"
-                />
-                <input
-                  type="tel"
-                  required
-                  value={inquiryPhone}
-                  onChange={(e) => setInquiryPhone(e.target.value)}
-                  placeholder="Phone Number *"
-                  className="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-animex-orange-500"
-                />
-                <button
-                  type="submit"
-                  className="bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-600 text-white font-extrabold text-xs py-2 rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5"
-                >
-                  <MessageSquare className="w-3.5 h-3.5 fill-current" />
-                  <span>Send Inquiry on WhatsApp</span>
-                </button>
-              </form>
+              <div className="space-y-2">
+                <form onSubmit={handleInquirySubmit} noValidate className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <input
+                    type="text"
+                    value={inquiryName}
+                    maxLength={60}
+                    onChange={(e) => {
+                      setInquiryName(sanitizeAlphaText(e.target.value));
+                      setInquiryError('');
+                    }}
+                    placeholder="Your Name * (Letters)"
+                    className="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-animex-orange-500"
+                  />
+                  <div className="flex items-center bg-slate-800/90 border border-slate-700 rounded-xl overflow-hidden focus-within:border-animex-orange-500">
+                    <span className="px-2.5 py-2 bg-slate-700/60 text-slate-300 text-xs font-bold border-r border-slate-700">+91</span>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      value={inquiryPhone}
+                      onChange={(e) => {
+                        setInquiryPhone(sanitizePhoneDigits(e.target.value));
+                        setInquiryError('');
+                      }}
+                      placeholder="10-Digit Mobile *"
+                      className="w-full bg-transparent px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none font-mono"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-600 text-white font-extrabold text-xs py-2 rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5 fill-current" />
+                    <span>Send Inquiry on WhatsApp</span>
+                  </button>
+                </form>
+                {inquiryError && (
+                  <p className="text-[11px] text-rose-300 flex items-center gap-1.5 font-semibold">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{inquiryError}</span>
+                  </p>
+                )}
+              </div>
             )}
           </div>
 

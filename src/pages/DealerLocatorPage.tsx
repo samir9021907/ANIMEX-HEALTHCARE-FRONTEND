@@ -1,22 +1,31 @@
 import React, { useState } from 'react';
 import { Dealer } from '../types';
 import { useLanguage } from '../context/LanguageContext';
-import { 
-  MapPin, 
-  Phone, 
-  Mail, 
-  Building2, 
-  Search, 
-  CheckCircle2, 
-  ShieldCheck, 
-  UserCheck, 
+import {
+  INDIAN_STATES,
+  sanitizeAlphaText,
+  sanitizePhoneDigits,
+  isValidIndianPhone,
+  formatIndianPhone,
+  sanitizeEmailInput,
+  isValidEmail,
+  hasMinLetters
+} from '../utils/validation';
+import {
+  MapPin,
+  Phone,
+  Mail,
+  Search,
+  CheckCircle2,
+  UserCheck,
   PlusCircle,
+  AlertCircle,
   X
 } from 'lucide-react';
 
 interface DealerLocatorPageProps {
   dealers: Dealer[];
-  onRegisterDealer: (dealerData: any) => void;
+  onRegisterDealer: (dealerData: any) => Promise<any> | void;
   autoOpenModal?: boolean;
 }
 
@@ -33,13 +42,15 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [district, setDistrict] = useState('');
-  const [state, setState] = useState('');
+  const [state, setState] = useState('Maharashtra');
   const [address, setAddress] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [regSuccess, setRegSuccess] = useState(false);
 
-  const states = ['ALL', 'Gujarat', 'Maharashtra', 'Haryana', 'Andhra Pradesh', 'Punjab', 'Rajasthan', 'Uttar Pradesh'];
-
+  // Public directory shows only Approved stockists
   const filteredDealers = dealers.filter(d => {
+    if (d.status && d.status !== 'APPROVED') return false;
     if (selectedState !== 'ALL' && d.state.toLowerCase() !== selectedState.toLowerCase()) return false;
     if (selectedDistrict !== 'ALL' && d.district.toLowerCase() !== selectedDistrict.toLowerCase()) return false;
     if (searchQuery.trim()) {
@@ -52,18 +63,51 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
     return true;
   });
 
-  const handleSubmitRegistration = (e: React.FormEvent) => {
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
+
+    if (!firmName.trim() || firmName.trim().length < 3 || !hasMinLetters(firmName, 2)) {
+      newErrors.firmName = 'Enter valid Firm / Shop Name (minimum 3 letters).';
+    }
+    if (!contactName.trim() || contactName.trim().length < 3 || !hasMinLetters(contactName, 3)) {
+      newErrors.contactName = 'Enter valid Contact Person Name (letters only, min 3 chars).';
+    }
+    if (!isValidIndianPhone(phone)) {
+      newErrors.phone = 'Enter valid 10-digit mobile number starting with 6, 7, 8, or 9.';
+    }
+    if (!email.trim() || !isValidEmail(email)) {
+      newErrors.email = 'Enter a valid email address (e.g. store@gmail.com).';
+    }
+    if (!district.trim() || district.trim().length < 2 || !hasMinLetters(district, 2)) {
+      newErrors.district = 'Enter valid District name (letters only, min 2 chars).';
+    }
+    if (!state.trim()) {
+      newErrors.state = 'Please select your State.';
+    }
+    if (!address.trim() || address.trim().length < 10) {
+      newErrors.address = 'Enter complete shop / warehouse address (min 10 characters).';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmitRegistration = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (firmName && contactName && phone) {
-      onRegisterDealer({
-        firmName,
-        contactName,
-        phone,
-        email,
-        district,
-        state,
-        address
+    if (!validateForm()) return;
+
+    setIsSubmitting(true);
+    try {
+      await onRegisterDealer({
+        firmName: firmName.trim(),
+        contactName: contactName.trim(),
+        phone: formatIndianPhone(phone),
+        email: email.trim(),
+        district: district.trim(),
+        state: state.trim(),
+        address: address.trim()
       });
+
       setRegSuccess(true);
       setTimeout(() => {
         setRegSuccess(false);
@@ -72,13 +116,19 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
         setContactName('');
         setPhone('');
         setEmail('');
+        setDistrict('');
+        setState('Maharashtra');
+        setAddress('');
+        setErrors({});
       }, 3000);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 space-y-10">
-      
+
       {/* Header Banner */}
       <div className="bg-gradient-to-r from-slate-900 via-animex-blue-900 to-slate-900 p-8 sm:p-12 rounded-3xl text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
@@ -95,7 +145,10 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
         </div>
 
         <button
-          onClick={() => setShowRegModal(true)}
+          onClick={() => {
+            setErrors({});
+            setShowRegModal(true);
+          }}
           className="bg-gradient-to-r from-animex-orange-500 to-animex-orange-600 hover:from-animex-orange-600 hover:to-animex-orange-700 text-white font-black px-6 py-3.5 rounded-2xl shadow-xl transition-all text-xs uppercase tracking-wider flex items-center gap-2 shrink-0"
         >
           <PlusCircle className="w-4 h-4" />
@@ -105,7 +158,7 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
 
       {/* Filter Bar */}
       <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
-        
+
         {/* Search */}
         <div className="relative">
           <input
@@ -126,7 +179,7 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
             className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold rounded-xl px-3 py-2.5 outline-none focus:border-animex-orange-500 cursor-pointer"
           >
             <option value="ALL">All Indian States</option>
-            {states.filter(s => s !== 'ALL').map(s => (
+            {INDIAN_STATES.map(s => (
               <option key={s} value={s}>{s}</option>
             ))}
           </select>
@@ -193,9 +246,9 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
 
       {/* DEALER REGISTRATION MODAL */}
       {showRegModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-3xl p-6 md:p-8 border border-slate-200 dark:border-slate-800 shadow-2xl relative space-y-6">
-            
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-3xl p-6 md:p-8 border border-slate-200 dark:border-slate-800 shadow-2xl relative space-y-5 my-8">
+
             <button
               onClick={() => setShowRegModal(false)}
               className="absolute top-4 right-4 p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white"
@@ -217,85 +270,160 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
                 <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
                 <h4 className="text-sm font-black">Application Submitted Successfully!</h4>
                 <p className="text-xs text-slate-300">
-                  Our regional sales head will contact you within 24 hours.
+                  Our directors will verify your details and approve your dealership from the ANIMEX Admin Portal within 24 hours.
                 </p>
               </div>
             ) : (
-              <form onSubmit={handleSubmitRegistration} className="space-y-4 text-xs">
+              <form onSubmit={handleSubmitRegistration} noValidate className="space-y-4 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <label className="font-extrabold text-slate-700 dark:text-slate-300">Firm / Shop Name *</label>
                     <input
                       type="text"
-                      required
                       value={firmName}
-                      onChange={(e) => setFirmName(e.target.value)}
+                      maxLength={80}
+                      onChange={(e) => {
+                        setFirmName(e.target.value);
+                        if (errors.firmName) setErrors(prev => ({ ...prev, firmName: '' }));
+                      }}
                       placeholder="e.g. Kisan Vet Store"
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
+                      className={`w-full bg-slate-50 dark:bg-slate-800 border rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 ${
+                        errors.firmName ? 'border-rose-500' : 'border-slate-200 dark:border-slate-700'
+                      }`}
                     />
+                    {errors.firmName && (
+                      <p className="text-[10px] text-rose-400 flex items-center gap-1 font-semibold">
+                        <AlertCircle className="w-3 h-3 shrink-0" />
+                        <span>{errors.firmName}</span>
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-extrabold text-slate-700 dark:text-slate-300">Contact Person Name *</label>
+                    <label className="font-extrabold text-slate-700 dark:text-slate-300">Contact Person Name * (Letters Only)</label>
                     <input
                       type="text"
-                      required
                       value={contactName}
-                      onChange={(e) => setContactName(e.target.value)}
+                      maxLength={60}
+                      onChange={(e) => {
+                        setContactName(sanitizeAlphaText(e.target.value));
+                        if (errors.contactName) setErrors(prev => ({ ...prev, contactName: '' }));
+                      }}
                       placeholder="e.g. Rajesh Kumar"
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
+                      className={`w-full bg-slate-50 dark:bg-slate-800 border rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 ${
+                        errors.contactName ? 'border-rose-500' : 'border-slate-200 dark:border-slate-700'
+                      }`}
                     />
+                    {errors.contactName && (
+                      <p className="text-[10px] text-rose-400 flex items-center gap-1 font-semibold">
+                        <AlertCircle className="w-3 h-3 shrink-0" />
+                        <span>{errors.contactName}</span>
+                      </p>
+                    )}
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <label className="font-extrabold text-slate-700 dark:text-slate-300">Phone / Mobile *</label>
-                    <input
-                      type="tel"
-                      required
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+91 98765 43210"
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
-                    />
+                    <label className="font-extrabold text-slate-700 dark:text-slate-300">Phone / Mobile * (10 Digits)</label>
+                    <div className={`flex items-center bg-slate-50 dark:bg-slate-800 border rounded-xl overflow-hidden focus-within:border-animex-orange-500 ${
+                      errors.phone ? 'border-rose-500' : 'border-slate-200 dark:border-slate-700'
+                    }`}>
+                      <span className="px-3 py-2.5 bg-slate-200/70 dark:bg-slate-700/60 text-slate-700 dark:text-slate-300 font-bold border-r border-slate-200 dark:border-slate-700">
+                        +91
+                      </span>
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        value={phone}
+                        onChange={(e) => {
+                          setPhone(sanitizePhoneDigits(e.target.value));
+                          if (errors.phone) setErrors(prev => ({ ...prev, phone: '' }));
+                        }}
+                        placeholder="9876543210"
+                        className="w-full bg-transparent px-3 py-2.5 text-slate-900 dark:text-white outline-none font-mono"
+                      />
+                    </div>
+                    {errors.phone && (
+                      <p className="text-[10px] text-rose-400 flex items-center gap-1 font-semibold">
+                        <AlertCircle className="w-3 h-3 shrink-0" />
+                        <span>{errors.phone}</span>
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-extrabold text-slate-700 dark:text-slate-300">Email Address</label>
+                    <label className="font-extrabold text-slate-700 dark:text-slate-300">Email Address *</label>
                     <input
                       type="email"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      maxLength={80}
+                      onChange={(e) => {
+                        setEmail(sanitizeEmailInput(e.target.value));
+                        if (errors.email) setErrors(prev => ({ ...prev, email: '' }));
+                      }}
                       placeholder="dealer@gmail.com"
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
+                      className={`w-full bg-slate-50 dark:bg-slate-800 border rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 ${
+                        errors.email ? 'border-rose-500' : 'border-slate-200 dark:border-slate-700'
+                      }`}
                     />
+                    {errors.email && (
+                      <p className="text-[10px] text-rose-400 flex items-center gap-1 font-semibold">
+                        <AlertCircle className="w-3 h-3 shrink-0" />
+                        <span>{errors.email}</span>
+                      </p>
+                    )}
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <label className="font-extrabold text-slate-700 dark:text-slate-300">District *</label>
+                    <label className="font-extrabold text-slate-700 dark:text-slate-300">District * (Letters Only)</label>
                     <input
                       type="text"
-                      required
                       value={district}
-                      onChange={(e) => setDistrict(e.target.value)}
-                      placeholder="e.g. Anand"
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
+                      maxLength={50}
+                      onChange={(e) => {
+                        setDistrict(sanitizeAlphaText(e.target.value));
+                        if (errors.district) setErrors(prev => ({ ...prev, district: '' }));
+                      }}
+                      placeholder="e.g. Ahmednagar"
+                      className={`w-full bg-slate-50 dark:bg-slate-800 border rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 ${
+                        errors.district ? 'border-rose-500' : 'border-slate-200 dark:border-slate-700'
+                      }`}
                     />
+                    {errors.district && (
+                      <p className="text-[10px] text-rose-400 flex items-center gap-1 font-semibold">
+                        <AlertCircle className="w-3 h-3 shrink-0" />
+                        <span>{errors.district}</span>
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-1">
                     <label className="font-extrabold text-slate-700 dark:text-slate-300">State *</label>
-                    <input
-                      type="text"
-                      required
+                    <select
                       value={state}
-                      onChange={(e) => setState(e.target.value)}
-                      placeholder="e.g. Gujarat"
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
-                    />
+                      onChange={(e) => {
+                        setState(e.target.value);
+                        if (errors.state) setErrors(prev => ({ ...prev, state: '' }));
+                      }}
+                      className={`w-full bg-slate-50 dark:bg-slate-800 border rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 ${
+                        errors.state ? 'border-rose-500' : 'border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      <option value="">-- Select State --</option>
+                      {INDIAN_STATES.map(st => (
+                        <option key={st} value={st}>{st}</option>
+                      ))}
+                    </select>
+                    {errors.state && (
+                      <p className="text-[10px] text-rose-400 flex items-center gap-1 font-semibold">
+                        <AlertCircle className="w-3 h-3 shrink-0" />
+                        <span>{errors.state}</span>
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -303,19 +431,31 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
                   <label className="font-extrabold text-slate-700 dark:text-slate-300">Full Business Address *</label>
                   <textarea
                     rows={3}
-                    required
                     value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Shop number, market yard, landmark..."
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 resize-none"
+                    maxLength={250}
+                    onChange={(e) => {
+                      setAddress(e.target.value);
+                      if (errors.address) setErrors(prev => ({ ...prev, address: '' }));
+                    }}
+                    placeholder="Shop number, market yard, taluka, pincode..."
+                    className={`w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-3 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 resize-none ${
+                      errors.address ? 'border-rose-500' : 'border-slate-200 dark:border-slate-700'
+                    }`}
                   />
+                  {errors.address && (
+                    <p className="text-[10px] text-rose-400 flex items-center gap-1 font-semibold">
+                      <AlertCircle className="w-3 h-3 shrink-0" />
+                      <span>{errors.address}</span>
+                    </p>
+                  )}
                 </div>
 
                 <button
                   type="submit"
-                  className="w-full bg-animex-orange-500 hover:bg-animex-orange-600 text-white font-black text-xs py-3 rounded-xl shadow-lg transition-colors"
+                  disabled={isSubmitting}
+                  className="w-full bg-animex-orange-500 hover:bg-animex-orange-600 disabled:opacity-60 text-white font-black text-xs py-3 rounded-xl shadow-lg transition-colors"
                 >
-                  Submit Application
+                  {isSubmitting ? 'Submitting Application...' : 'Submit Application'}
                 </button>
               </form>
             )}

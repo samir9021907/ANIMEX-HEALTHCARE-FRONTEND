@@ -2,6 +2,15 @@ import React, { useState } from 'react';
 import { FAQ } from '../types';
 import { COMPANY_DETAILS } from '../data/seedData';
 import { useLanguage } from '../context/LanguageContext';
+import {
+  sanitizeAlphaText,
+  sanitizePhoneDigits,
+  isValidIndianPhone,
+  formatIndianPhone,
+  sanitizeEmailInput,
+  isValidEmail,
+  hasMinLetters
+} from '../utils/validation';
 import { 
   Building2, 
   PhoneCall, 
@@ -14,7 +23,8 @@ import {
   Users,
   FileText,
   ShieldCheck,
-  ChevronDown
+  ChevronDown,
+  AlertCircle
 } from 'lucide-react';
 
 interface ContactPageProps {
@@ -29,23 +39,47 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
   const [email, setEmail] = useState('');
   const [district, setDistrict] = useState('');
   const [message, setMessage] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
   const [activeFaq, setActiveFaq] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (name && phone && message) {
-      onSubmitEnquiry({ name, phone, email, district, message });
-      setSubmitted(true);
-      setTimeout(() => {
-        setSubmitted(false);
-        setName('');
-        setPhone('');
-        setEmail('');
-        setDistrict('');
-        setMessage('');
-      }, 4000);
+    const newErrors: Record<string, string> = {};
+
+    if (!name.trim() || name.trim().length < 3 || !hasMinLetters(name, 3)) {
+      newErrors.name = 'Enter valid full name (letters only, min 3 chars).';
     }
+    if (!isValidIndianPhone(phone)) {
+      newErrors.phone = 'Enter valid 10-digit mobile number starting with 6, 7, 8, or 9.';
+    }
+    if (email.trim() && !isValidEmail(email)) {
+      newErrors.email = 'Enter a valid email address (e.g. you@gmail.com).';
+    }
+    if (!message.trim() || message.trim().length < 10) {
+      newErrors.message = 'Please enter inquiry message (minimum 10 characters).';
+    }
+
+    setErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) return;
+
+    onSubmitEnquiry({
+      name: name.trim(),
+      phone: formatIndianPhone(phone),
+      email: email.trim(),
+      district: district.trim(),
+      message: message.trim()
+    });
+    setSubmitted(true);
+    setTimeout(() => {
+      setSubmitted(false);
+      setName('');
+      setPhone('');
+      setEmail('');
+      setDistrict('');
+      setMessage('');
+      setErrors({});
+    }, 4000);
   };
 
   return (
@@ -202,30 +236,58 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
               </p>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="font-extrabold text-slate-700 dark:text-slate-300">Your Full Name *</label>
+                  <label className="font-extrabold text-slate-700 dark:text-slate-300">Your Full Name * (Letters Only)</label>
                   <input
                     type="text"
-                    required
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    maxLength={60}
+                    onChange={(e) => {
+                      setName(sanitizeAlphaText(e.target.value));
+                      if (errors.name) setErrors(prev => ({ ...prev, name: '' }));
+                    }}
                     placeholder="e.g. Karan Rahane"
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
+                    className={`w-full bg-slate-50 dark:bg-slate-800 border rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 ${
+                      errors.name ? 'border-rose-500' : 'border-slate-200 dark:border-slate-700'
+                    }`}
                   />
+                  {errors.name && (
+                    <p className="text-[10px] text-rose-400 flex items-center gap-1 font-semibold">
+                      <AlertCircle className="w-3 h-3 shrink-0" />
+                      <span>{errors.name}</span>
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-extrabold text-slate-700 dark:text-slate-300">Phone Number *</label>
-                  <input
-                    type="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 8799883858"
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
-                  />
+                  <label className="font-extrabold text-slate-700 dark:text-slate-300">Phone Number * (10 Digits)</label>
+                  <div className={`flex items-center bg-slate-50 dark:bg-slate-800 border rounded-xl overflow-hidden focus-within:border-animex-orange-500 ${
+                    errors.phone ? 'border-rose-500' : 'border-slate-200 dark:border-slate-700'
+                  }`}>
+                    <span className="px-3 py-2.5 bg-slate-200/70 dark:bg-slate-700/60 text-slate-700 dark:text-slate-300 font-bold border-r border-slate-200 dark:border-slate-700">
+                      +91
+                    </span>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      value={phone}
+                      onChange={(e) => {
+                        setPhone(sanitizePhoneDigits(e.target.value));
+                        if (errors.phone) setErrors(prev => ({ ...prev, phone: '' }));
+                      }}
+                      placeholder="8799883858"
+                      className="w-full bg-transparent px-3 py-2.5 text-slate-900 dark:text-white outline-none font-mono"
+                    />
+                  </div>
+                  {errors.phone && (
+                    <p className="text-[10px] text-rose-400 flex items-center gap-1 font-semibold">
+                      <AlertCircle className="w-3 h-3 shrink-0" />
+                      <span>{errors.phone}</span>
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -235,10 +297,22 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
                   <input
                     type="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    maxLength={80}
+                    onChange={(e) => {
+                      setEmail(sanitizeEmailInput(e.target.value));
+                      if (errors.email) setErrors(prev => ({ ...prev, email: '' }));
+                    }}
                     placeholder="you@gmail.com"
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
+                    className={`w-full bg-slate-50 dark:bg-slate-800 border rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 ${
+                      errors.email ? 'border-rose-500' : 'border-slate-200 dark:border-slate-700'
+                    }`}
                   />
+                  {errors.email && (
+                    <p className="text-[10px] text-rose-400 flex items-center gap-1 font-semibold">
+                      <AlertCircle className="w-3 h-3 shrink-0" />
+                      <span>{errors.email}</span>
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-1">
@@ -246,7 +320,8 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
                   <input
                     type="text"
                     value={district}
-                    onChange={(e) => setDistrict(e.target.value)}
+                    maxLength={60}
+                    onChange={(e) => setDistrict(sanitizeAlphaText(e.target.value))}
                     placeholder="e.g. Ahmednagar, Maharashtra"
                     className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
                   />
@@ -257,12 +332,23 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
                 <label className="font-extrabold text-slate-700 dark:text-slate-300">Inquiry Message *</label>
                 <textarea
                   rows={4}
-                  required
                   value={message}
-                  onChange={(e) => setMessage(e.target.value)}
+                  maxLength={500}
+                  onChange={(e) => {
+                    setMessage(e.target.value);
+                    if (errors.message) setErrors(prev => ({ ...prev, message: '' }));
+                  }}
                   placeholder="Describe your inquiry, required product quantities, or dealership query..."
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 resize-none"
+                  className={`w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-3 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 resize-none ${
+                    errors.message ? 'border-rose-500' : 'border-slate-200 dark:border-slate-700'
+                  }`}
                 />
+                {errors.message && (
+                  <p className="text-[10px] text-rose-400 flex items-center gap-1 font-semibold">
+                    <AlertCircle className="w-3 h-3 shrink-0" />
+                    <span>{errors.message}</span>
+                  </p>
+                )}
               </div>
 
               <button

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { BrandLogo } from './BrandLogo';
 import { useLanguage } from '../../context/LanguageContext';
+import { isValidEmail, sanitizeEmailInput } from '../../utils/validation';
 import { 
   Phone, 
   Mail, 
@@ -18,24 +19,28 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ setActiveTab }) => {
   const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [emailError, setEmailError] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const { t } = useLanguage();
 
   const handleNewsletter = (e: React.FormEvent) => {
     e.preventDefault();
-    if (newsletterEmail) {
-      try {
-        const existing = JSON.parse(localStorage.getItem('animex_newsletter_subscribers') || '[]');
-        existing.push({ email: newsletterEmail, date: new Date().toLocaleDateString('en-IN') });
-        localStorage.setItem('animex_newsletter_subscribers', JSON.stringify(existing));
-      } catch (err) {
-        console.error(err);
-      }
-
-      setSubscribed(true);
-      setNewsletterEmail('');
-      setTimeout(() => setSubscribed(false), 6000);
+    if (!isValidEmail(newsletterEmail)) {
+      setEmailError('Please enter a valid email address.');
+      return;
     }
+    setEmailError('');
+    try {
+      const existing = JSON.parse(localStorage.getItem('animex_newsletter_subscribers') || '[]');
+      existing.push({ email: newsletterEmail.trim(), date: new Date().toLocaleDateString('en-IN') });
+      localStorage.setItem('animex_newsletter_subscribers', JSON.stringify(existing));
+    } catch (err) {
+      console.error(err);
+    }
+
+    setSubscribed(true);
+    setNewsletterEmail('');
+    setTimeout(() => setSubscribed(false), 6000);
   };
 
   const speciesList = [
@@ -139,7 +144,10 @@ export const Footer: React.FC<FooterProps> = ({ setActiveTab }) => {
                 type="email"
                 required
                 value={newsletterEmail}
-                onChange={(e) => setNewsletterEmail(e.target.value)}
+                onChange={(e) => {
+                  setNewsletterEmail(sanitizeEmailInput(e.target.value));
+                  if (emailError) setEmailError('');
+                }}
                 placeholder="Enter email address..."
                 className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-animex-orange-500 transition-colors"
               />
@@ -150,6 +158,9 @@ export const Footer: React.FC<FooterProps> = ({ setActiveTab }) => {
                 <Send className="w-3.5 h-3.5" />
               </button>
             </div>
+            {emailError && (
+              <p className="text-[10px] text-rose-400 font-semibold">{emailError}</p>
+            )}
             {subscribed ? (
               <div className="bg-emerald-500/20 border border-emerald-500/50 text-emerald-400 p-3 rounded-xl text-xs font-bold flex items-center gap-2 animate-in fade-in duration-200">
                 <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />

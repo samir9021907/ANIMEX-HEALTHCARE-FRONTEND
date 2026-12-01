@@ -3,7 +3,7 @@ export const API_BASE_URL = (import.meta as any).env?.VITE_API_URL || 'https://a
 
 export const fetchProducts = async () => {
   try {
-    const response = await fetch(`${API_BASE_URL}/products`);
+    const response = await fetch(`${API_BASE_URL}/products`, { cache: 'no-store' });
     if (response.ok) {
       const result = await response.json();
       const list = Array.isArray(result) ? result : result.data;
@@ -27,7 +27,7 @@ export const fetchProducts = async () => {
 
 export const fetchDealers = async () => {
   try {
-    const response = await fetch(`${API_BASE_URL}/dealers`);
+    const response = await fetch(`${API_BASE_URL}/dealers`, { cache: 'no-store' });
     if (response.ok) {
       const result = await response.json();
       const list = Array.isArray(result) ? result : result.data;
@@ -55,6 +55,7 @@ export const submitEnquiry = async (enquiryData: any) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(enquiryData)
     });
+    if (!response.ok) return null;
     return await response.json();
   } catch (error) {
     console.warn('Error submitting enquiry to backend:', error);
@@ -69,6 +70,7 @@ export const registerDealer = async (dealerData: any) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(dealerData)
     });
+    if (!response.ok) return null;
     return await response.json();
   } catch (error) {
     console.warn('Error registering dealer to backend:', error);
