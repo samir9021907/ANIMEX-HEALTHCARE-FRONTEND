@@ -554,8 +554,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   }}
                   className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-bold border transition-all ${
                     signInMethod === 'password'
-                      ? 'bg-animex-blue-500/15 border-animex-blue-500 text-animex-blue-600 dark:text-sky-400'
-                      : 'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-animex-blue-500/50'
+                      ? 'bg-sky-500/15 border-sky-500 text-sky-600 dark:text-sky-400'
+                      : 'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-sky-500/50'
                   }`}
                 >
                   <Lock className="w-3.5 h-3.5" />
@@ -792,7 +792,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 </div>
               </form>
             ) : (
-              <form onSubmit={handleStartSignUp} noValidate className="space-y-3.5 text-xs">
+              <form onSubmit={handleStartSignUp} noValidate autoComplete="off" className="space-y-3.5 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div className="space-y-1">
                     <label className="font-extrabold text-slate-700 dark:text-slate-300">Full Name * (Letters Only)</label>
@@ -854,6 +854,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                       <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                       <input
                         type="email"
+                        name="signup_email"
+                        autoComplete="off"
                         maxLength={80}
                         value={signupEmail}
                         onChange={e => {
@@ -891,6 +893,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     <div className="relative">
                       <input
                         type={showSignupPwd ? 'text' : 'password'}
+                        name="signup_password"
+                        autoComplete="new-password"
                         value={signupPassword}
                         onChange={e => {
                           setSignupPassword(e.target.value);
