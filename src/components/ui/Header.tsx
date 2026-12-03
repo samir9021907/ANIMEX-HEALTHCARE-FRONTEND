@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { BrandLogo } from './BrandLogo';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { useLanguage } from '../../context/LanguageContext';
@@ -19,7 +19,11 @@ import {
   Stethoscope,
   Sparkles,
   LogOut,
-  User
+  User,
+  ChevronDown,
+  Heart,
+  Lock,
+  Headphones
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -28,6 +32,7 @@ interface HeaderProps {
   darkMode: boolean;
   setDarkMode: (val: boolean) => void;
   currentUser?: CustomerUser | null;
+  onSelectProfileSection?: (section: 'overview' | 'favorites' | 'security' | 'support') => void;
   onOpenSearch?: () => void;
   onLogout?: () => void;
 }
@@ -38,11 +43,49 @@ export const Header: React.FC<HeaderProps> = ({
   darkMode,
   setDarkMode,
   currentUser,
+  onSelectProfileSection,
   onOpenSearch,
   onLogout
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [wishlistCount, setWishlistCount] = useState(0);
+  const profileDropdownRef = useRef<HTMLDivElement>(null);
   const { t } = useLanguage();
+
+  useEffect(() => {
+    const readWishlist = () => {
+      try {
+        const items = JSON.parse(localStorage.getItem('animex_wishlist_items') || '[]');
+        setWishlistCount(Array.isArray(items) ? items.length : 0);
+      } catch (e) {
+        setWishlistCount(0);
+      }
+    };
+    readWishlist();
+    window.addEventListener('storage', readWishlist);
+    return () => window.removeEventListener('storage', readWishlist);
+  }, [activeTab, profileMenuOpen]);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const goToProfileSection = (sec: 'overview' | 'favorites' | 'security' | 'support') => {
+    setProfileMenuOpen(false);
+    setMobileMenuOpen(false);
+    if (onSelectProfileSection) {
+      onSelectProfileSection(sec);
+    } else {
+      setActiveTab('profile');
+    }
+  };
 
   const navLinks = [
     { id: 'home', label: t('navHome'), icon: Sparkles },
@@ -159,24 +202,129 @@ export const Header: React.FC<HeaderProps> = ({
             </a>
 
             {currentUser && (
-              <button
-                onClick={() => setActiveTab('profile')}
-                className={`flex items-center gap-2 pl-1.5 pr-3.5 py-1.5 rounded-full text-xs font-bold border transition-all whitespace-nowrap ${
-                  activeTab === 'profile'
-                    ? 'bg-animex-orange-500 text-white border-animex-orange-500 shadow-md shadow-animex-orange-500/25'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-animex-orange-500'
-                }`}
-                title={`${currentUser.fullName} - View & Edit Profile`}
-              >
-                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 ${
-                  activeTab === 'profile'
-                    ? 'bg-white text-animex-orange-600'
-                    : 'bg-gradient-to-tr from-animex-orange-500 to-amber-500 text-white'
-                }`}>
-                  {currentUser.fullName.charAt(0).toUpperCase()}
-                </span>
-                <span>Profile</span>
-              </button>
+              <div className="relative" ref={profileDropdownRef}>
+                <button
+                  onClick={() => setProfileMenuOpen(!profileMenuOpen)}
+                  className={`flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full text-xs font-bold border transition-all whitespace-nowrap ${
+                    activeTab === 'profile' || profileMenuOpen
+                      ? 'bg-animex-orange-500 text-white border-animex-orange-500 shadow-md shadow-animex-orange-500/25'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-animex-orange-500'
+                  }`}
+                  title={`${currentUser.fullName} - Account & Profile`}
+                >
+                  <span className="relative shrink-0">
+                    <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black ${
+                      activeTab === 'profile' || profileMenuOpen
+                        ? 'bg-white text-animex-orange-600'
+                        : 'bg-gradient-to-tr from-animex-orange-500 to-amber-500 text-white'
+                    }`}>
+                      {currentUser.fullName.charAt(0).toUpperCase()}
+                    </span>
+                    <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-white dark:ring-slate-900" />
+                  </span>
+                  <span className="max-w-[85px] truncate">Hi, {currentUser.fullName.split(' ')[0] || 'Profile'}</span>
+                  <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${profileMenuOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {profileMenuOpen && (
+                  <div className="absolute right-0 mt-2.5 w-72 rounded-3xl bg-white dark:bg-slate-900 shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
+                    {/* User Identity Header */}
+                    <div className="p-4 bg-gradient-to-r from-animex-blue-900 via-slate-900 to-animex-blue-950 text-white flex items-center gap-3">
+                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-animex-orange-500 to-amber-500 flex items-center justify-center font-black text-lg shadow-lg shrink-0">
+                        {currentUser.fullName.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-black truncate">{currentUser.fullName}</div>
+                        <div className="text-[10px] text-amber-300 font-bold truncate">{currentUser.role}</div>
+                        <div className="text-[10px] text-slate-300 truncate mt-0.5">{currentUser.phone}</div>
+                      </div>
+                    </div>
+
+                    {/* Profile Navigation Menu */}
+                    <div className="p-2 space-y-1 text-xs">
+                      <button
+                        onClick={() => goToProfileSection('overview')}
+                        className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <User className="w-4 h-4 text-animex-blue-500" />
+                          <span>My Profile & Account</span>
+                        </div>
+                        <span className="text-[10px] text-slate-400">Edit</span>
+                      </button>
+
+                      <button
+                        onClick={() => goToProfileSection('favorites')}
+                        className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <Heart className="w-4 h-4 text-rose-500" />
+                          <span>Saved Favorites</span>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-500 text-[10px] font-black">
+                          {wishlistCount}
+                        </span>
+                      </button>
+
+                      <button
+                        onClick={() => goToProfileSection('security')}
+                        className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <Lock className="w-4 h-4 text-amber-500" />
+                          <span>Security & Password</span>
+                        </div>
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          setActiveTab('dealer-locator');
+                        }}
+                        className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <MapPin className="w-4 h-4 text-emerald-500" />
+                          <span>Find Nearby Dealers</span>
+                        </div>
+                      </button>
+
+                      <button
+                        onClick={() => goToProfileSection('support')}
+                        className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <Headphones className="w-4 h-4 text-sky-500" />
+                          <span>Help & Vet Support</span>
+                        </div>
+                      </button>
+                    </div>
+
+                    <div className="p-2 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+                      <button
+                        onClick={() => setDarkMode(!darkMode)}
+                        className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold transition-colors"
+                      >
+                        {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5" />}
+                        <span>{darkMode ? 'Light' : 'Dark'}</span>
+                      </button>
+
+                      {onLogout && (
+                        <button
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            onLogout();
+                          }}
+                          className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-500 hover:text-white border border-rose-500/30 text-[11px] font-bold transition-all"
+                        >
+                          <LogOut className="w-3.5 h-3.5" />
+                          <span>Sign Out</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
           </div>
 

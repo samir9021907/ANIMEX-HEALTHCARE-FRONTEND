@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CustomerUser } from '../types';
+import { CustomerUser, Product } from '../types';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import {
   sanitizeAlphaText,
@@ -27,7 +27,13 @@ import {
   PhoneCall,
   RefreshCw,
   Edit3,
-  Save
+  Save,
+  Heart,
+  Headphones,
+  MessageSquare,
+  ChevronRight,
+  Trash2,
+  Calendar
 } from 'lucide-react';
 
 interface AuthPageProps {
@@ -36,6 +42,10 @@ interface AuthPageProps {
   onUpdateProfile?: (user: CustomerUser) => void;
   onLogout: () => void;
   onNavigateHome: () => void;
+  onNavigateTab?: (tab: string) => void;
+  products?: Product[];
+  onOpenProductModal?: (product: Product) => void;
+  initialProfileTab?: 'overview' | 'favorites' | 'security' | 'support';
 }
 
 const USERS_STORAGE_KEY = 'animex_customer_accounts';
@@ -62,16 +72,38 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   onLoginSuccess,
   onUpdateProfile,
   onLogout,
-  onNavigateHome
+  onNavigateHome,
+  onNavigateTab,
+  products = [],
+  onOpenProductModal,
+  initialProfileTab = 'overview'
 }) => {
   type AuthMode = 'signin' | 'signup' | 'forgot';
+  type ProfileSubTab = 'overview' | 'favorites' | 'security' | 'support';
   const [mode, setMode] = useState<AuthMode>('signup');
   const [signInMethod, setSignInMethod] = useState<'password' | 'otp'>('password');
+  const [profileTab, setProfileTab] = useState<ProfileSubTab>(initialProfileTab);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [editName, setEditName] = useState(currentUser?.fullName || '');
   const [editDistrict, setEditDistrict] = useState(currentUser?.district || '');
   const [editRole, setEditRole] = useState<CustomerUser['role']>(currentUser?.role || 'Farmer / Dairy Owner');
   const [profileSavedMsg, setProfileSavedMsg] = useState('');
+  const [wishlistIds, setWishlistIds] = useState<string[]>(() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem('animex_wishlist_items') || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  });
+  const [oldPwd, setOldPwd] = useState('');
+  const [newPwd, setNewPwd] = useState('');
+  const [confirmPwd, setConfirmPwd] = useState('');
+  const [showChangePwd, setShowChangePwd] = useState(false);
+
+  useEffect(() => {
+    setProfileTab(initialProfileTab);
+  }, [initialProfileTab]);
 
   useEffect(() => {
     if (currentUser) {
@@ -357,8 +389,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     setSuccessMsg('Password reset successfully! You can now Sign In with your new password.');
   };
 
-  // ─── IF ALREADY LOGGED IN: PROFILE SUMMARY & EDIT VIEW ──────────────────
+  // ─── IF ALREADY LOGGED IN: MODERN MY ACCOUNT / PROFILE HUB ─────────────
   if (currentUser) {
+    const savedProducts = products.filter(p => wishlistIds.includes(p.id));
+
     const handleSaveProfile = (e: React.FormEvent) => {
       e.preventDefault();
       if (!editName.trim() || editName.trim().length < 3 || !hasMinLetters(editName, 3)) {
@@ -384,47 +418,134 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       setTimeout(() => setProfileSavedMsg(''), 4000);
     };
 
+    const handleChangePassword = (e: React.FormEvent) => {
+      e.preventDefault();
+      if (currentUser.password && oldPwd !== currentUser.password) {
+        setProfileSavedMsg('Current password is incorrect.');
+        return;
+      }
+      if (newPwd.length < 6) {
+        setProfileSavedMsg('New password must be at least 6 characters.');
+        return;
+      }
+      if (newPwd !== confirmPwd) {
+        setProfileSavedMsg('New password and Confirm password do not match.');
+        return;
+      }
+      const updated: CustomerUser = { ...currentUser, password: newPwd };
+      const existing = loadStoredUsers();
+      const updatedList = existing.map(u => (u.id === currentUser.id ? updated : u));
+      saveStoredUsers(updatedList);
+      if (onUpdateProfile) onUpdateProfile(updated);
+      setOldPwd('');
+      setNewPwd('');
+      setConfirmPwd('');
+      setProfileSavedMsg('Password updated successfully!');
+      setTimeout(() => setProfileSavedMsg(''), 4000);
+    };
+
+    const handleRemoveFavorite = (productId: string) => {
+      const next = wishlistIds.filter(id => id !== productId);
+      setWishlistIds(next);
+      try {
+        localStorage.setItem('animex_wishlist_items', JSON.stringify(next));
+      } catch (e) {}
+    };
+
+    const accountTabs: { id: 'overview' | 'favorites' | 'security' | 'support'; label: string; icon: any; badge?: number }[] = [
+      { id: 'overview', label: 'My Profile', icon: User },
+      { id: 'favorites', label: 'Saved Favorites', icon: Heart, badge: savedProducts.length },
+      { id: 'security', label: 'Security & Password', icon: Lock },
+      { id: 'support', label: 'Help & Support', icon: Headphones }
+    ];
+
     return (
-      <div className="max-w-3xl mx-auto px-3 sm:px-4 py-6 sm:py-12">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-          <div className="bg-gradient-to-r from-animex-blue-900 via-slate-900 to-animex-blue-800 p-5 sm:p-8 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
-            <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-animex-orange-500 to-amber-500 flex items-center justify-center text-white font-black text-xl sm:text-2xl shadow-lg shrink-0">
-                {currentUser.fullName.charAt(0).toUpperCase()}
+      <div className="max-w-6xl mx-auto px-3 sm:px-4 py-6 sm:py-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          {/* LEFT SIDEBAR: PROFILE SUMMARY & NAVIGATION (LIKE MODERN ONLINE SITES) */}
+          <aside className="lg:col-span-4 space-y-4">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
+              <div className="bg-gradient-to-br from-animex-blue-900 via-slate-900 to-[#1D1008] p-5 sm:p-6 text-white">
+                <div className="flex items-center gap-4">
+                  <div className="relative shrink-0">
+                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-animex-orange-500 to-amber-500 flex items-center justify-center text-white font-black text-2xl shadow-lg">
+                      {currentUser.fullName.charAt(0).toUpperCase()}
+                    </div>
+                    <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-400 border-2 border-slate-900" title="Verified Active" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <span className="text-[10px] font-black uppercase tracking-widest bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full inline-block">
+                      {currentUser.role}
+                    </span>
+                    <h2 className="text-lg sm:text-xl font-black mt-1 truncate">{currentUser.fullName}</h2>
+                    <p className="text-[11px] text-slate-300 truncate">{currentUser.phone}</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 mt-5 pt-4 border-t border-white/10 text-center text-xs">
+                  <div className="bg-white/5 rounded-xl p-2.5">
+                    <span className="text-[10px] text-slate-400 block">Saved Favorites</span>
+                    <strong className="text-sm font-black text-amber-400">{savedProducts.length} Items</strong>
+                  </div>
+                  <div className="bg-white/5 rounded-xl p-2.5">
+                    <span className="text-[10px] text-slate-400 block">Member Since</span>
+                    <strong className="text-xs font-black text-sky-300">{currentUser.createdAt}</strong>
+                  </div>
+                </div>
               </div>
-              <div className="min-w-0">
-                <span className="text-[10px] font-black uppercase tracking-widest bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full inline-block">
-                  {currentUser.role}
-                </span>
-                <h2 className="text-xl sm:text-2xl font-black mt-1 truncate">{currentUser.fullName}</h2>
-                <p className="text-xs text-slate-300">Member since {currentUser.createdAt}</p>
+
+              {/* Navigation Tabs (Horizontal scroll on mobile, Vertical stack on desktop) */}
+              <div className="p-2.5 sm:p-3 flex lg:flex-col gap-1.5 overflow-x-auto">
+                {accountTabs.map(tab => {
+                  const Icon = tab.icon;
+                  const active = profileTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => {
+                        setProfileTab(tab.id);
+                        setProfileSavedMsg('');
+                      }}
+                      className={`flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap lg:w-full shrink-0 ${
+                        active
+                          ? 'bg-gradient-to-r from-animex-orange-500 to-amber-600 text-white shadow-md shadow-animex-orange-500/25'
+                          : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span>{tab.label}</span>
+                      </div>
+                      {typeof tab.badge === 'number' ? (
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                          active ? 'bg-white text-animex-orange-600' : 'bg-rose-500/15 text-rose-500'
+                        }`}>
+                          {tab.badge}
+                        </span>
+                      ) : (
+                        <ChevronRight className={`hidden lg:block w-3.5 h-3.5 ${active ? 'text-white' : 'text-slate-400'}`} />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="p-3 pt-1 border-t border-slate-100 dark:border-slate-800">
+                <button
+                  onClick={onLogout}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white border border-rose-500/25 text-xs font-extrabold transition-all"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Sign Out of Account</span>
+                </button>
               </div>
             </div>
+          </aside>
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsEditingProfile(!isEditingProfile);
-                  setProfileSavedMsg('');
-                }}
-                className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition-all"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>{isEditingProfile ? 'Cancel Edit' : 'Edit Profile'}</span>
-              </button>
+          {/* RIGHT MAIN ACCOUNT PANEL */}
+          <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl p-5 sm:p-8 space-y-6">
 
-              <button
-                onClick={onLogout}
-                className="px-3.5 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 text-xs font-bold flex items-center gap-1.5 transition-all"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Sign Out</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="p-5 sm:p-8 space-y-6">
             {profileSavedMsg && (
               <div className={`p-3.5 rounded-xl border text-xs font-bold flex items-center gap-2 ${
                 profileSavedMsg.includes('successfully')
@@ -436,91 +557,360 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               </div>
             )}
 
-            {isEditingProfile ? (
-              <form onSubmit={handleSaveProfile} className="space-y-4 text-xs bg-slate-50 dark:bg-slate-800/40 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
-                <h3 className="text-sm font-black text-slate-900 dark:text-white">Update Profile Details</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <label className="font-extrabold text-slate-700 dark:text-slate-300">Full Name *</label>
-                    <input
-                      type="text"
-                      maxLength={60}
-                      value={editName}
-                      onChange={e => setEditName(sanitizeAlphaText(e.target.value))}
-                      className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
-                    />
+            {/* TAB 1: PERSONAL PROFILE */}
+            {profileTab === 'overview' && (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+                  <div>
+                    <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">Personal Information</h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Manage your ANIMEX customer identity & farm/store details</p>
                   </div>
-                  <div className="space-y-1">
-                    <label className="font-extrabold text-slate-700 dark:text-slate-300">Account Type *</label>
-                    <select
-                      value={editRole}
-                      onChange={e => setEditRole(e.target.value as any)}
-                      className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 font-bold"
-                    >
-                      <option value="Farmer / Dairy Owner">Farmer / Dairy Owner</option>
-                      <option value="Veterinary Doctor">Veterinary Doctor</option>
-                      <option value="Medical Store / Dealer">Medical Store / Dealer</option>
-                    </select>
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <label className="font-extrabold text-slate-700 dark:text-slate-300">District / City *</label>
-                  <input
-                    type="text"
-                    maxLength={50}
-                    value={editDistrict}
-                    onChange={e => setEditDistrict(sanitizeAlphaText(e.target.value))}
-                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
-                  />
-                </div>
-                <div className="flex flex-wrap justify-end gap-2 pt-2">
                   <button
                     type="button"
-                    onClick={() => setIsEditingProfile(false)}
-                    className="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold"
+                    onClick={() => {
+                      setIsEditingProfile(!isEditingProfile);
+                      setProfileSavedMsg('');
+                    }}
+                    className="self-start sm:self-auto px-4 py-2 rounded-xl bg-animex-blue-600/10 hover:bg-animex-blue-600 text-animex-blue-600 dark:text-sky-400 hover:text-white border border-animex-blue-500/30 text-xs font-bold flex items-center gap-1.5 transition-all"
                   >
-                    Cancel
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>{isEditingProfile ? 'Cancel Edit' : 'Edit Details'}</span>
                   </button>
+                </div>
+
+                {isEditingProfile ? (
+                  <form onSubmit={handleSaveProfile} className="space-y-4 text-xs bg-slate-50 dark:bg-slate-800/40 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <label className="font-extrabold text-slate-700 dark:text-slate-300">Full Name *</label>
+                        <input
+                          type="text"
+                          maxLength={60}
+                          value={editName}
+                          onChange={e => setEditName(sanitizeAlphaText(e.target.value))}
+                          className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="font-extrabold text-slate-700 dark:text-slate-300">Account Type *</label>
+                        <select
+                          value={editRole}
+                          onChange={e => setEditRole(e.target.value as any)}
+                          className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 font-bold"
+                        >
+                          <option value="Farmer / Dairy Owner">Farmer / Dairy Owner</option>
+                          <option value="Veterinary Doctor">Veterinary Doctor</option>
+                          <option value="Medical Store / Dealer">Medical Store / Dealer</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-extrabold text-slate-700 dark:text-slate-300">District / City *</label>
+                      <input
+                        type="text"
+                        maxLength={50}
+                        value={editDistrict}
+                        onChange={e => setEditDistrict(sanitizeAlphaText(e.target.value))}
+                        className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
+                      />
+                    </div>
+                    <div className="flex flex-wrap justify-end gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingProfile(false)}
+                        className="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-5 py-2.5 rounded-xl bg-animex-orange-500 hover:bg-animex-orange-600 text-white font-black flex items-center gap-1.5 shadow-md"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        <span>Save Changes</span>
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-1">
+                      <span className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1.5">
+                        <User className="w-3.5 h-3.5 text-animex-orange-500" />
+                        <span>Full Name</span>
+                      </span>
+                      <span className="font-black text-sm text-slate-900 dark:text-white block">{currentUser.fullName}</span>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-1">
+                      <span className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1.5">
+                        <Smartphone className="w-3.5 h-3.5 text-emerald-500" />
+                        <span>Verified Mobile Number</span>
+                      </span>
+                      <span className="font-black text-sm text-slate-900 dark:text-white block">{currentUser.phone}</span>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-1">
+                      <span className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1.5">
+                        <Mail className="w-3.5 h-3.5 text-sky-500" />
+                        <span>Email Address</span>
+                      </span>
+                      <span className="font-black text-sm text-slate-900 dark:text-white block break-all">{currentUser.email}</span>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-1">
+                      <span className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-rose-500" />
+                        <span>District / City</span>
+                      </span>
+                      <span className="font-black text-sm text-slate-900 dark:text-white block">{currentUser.district}</span>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-1">
+                      <span className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1.5">
+                        <ShieldCheck className="w-3.5 h-3.5 text-amber-500" />
+                        <span>Account Role</span>
+                      </span>
+                      <span className="font-black text-sm text-slate-900 dark:text-white block">{currentUser.role}</span>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-1">
+                      <span className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-purple-500" />
+                        <span>Joined On</span>
+                      </span>
+                      <span className="font-black text-sm text-slate-900 dark:text-white block">{currentUser.createdAt}</span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs flex items-center gap-3">
+                  <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-500" />
+                  <span>Your ANIMEX account is verified and synced for instant WhatsApp quotes & dealer priority support.</span>
+                </div>
+
+                <div className="flex flex-wrap justify-end gap-3 pt-2">
                   <button
-                    type="submit"
-                    className="px-5 py-2.5 rounded-xl bg-animex-orange-500 hover:bg-animex-orange-600 text-white font-black flex items-center gap-1.5 shadow-md"
+                    onClick={onNavigateHome}
+                    className="w-full sm:w-auto justify-center px-6 py-3 rounded-xl bg-gradient-to-r from-animex-orange-500 to-amber-600 text-white text-xs font-black flex items-center gap-2 shadow-lg hover:scale-105 transition-all"
                   >
-                    <Save className="w-3.5 h-3.5" />
-                    <span>Save Changes</span>
+                    <span>Explore Products Catalog</span>
+                    <ArrowRight className="w-4 h-4" />
                   </button>
-                </div>
-              </form>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 text-xs">
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
-                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Verified Mobile</span>
-                  <span className="font-black text-slate-900 dark:text-white mt-1 block">{currentUser.phone}</span>
-                </div>
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
-                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Registered Email</span>
-                  <span className="font-black text-slate-900 dark:text-white mt-1 block break-all">{currentUser.email}</span>
-                </div>
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
-                  <span className="text-[10px] font-bold uppercase text-slate-400 block">District / City</span>
-                  <span className="font-black text-slate-900 dark:text-white mt-1 block">{currentUser.district}</span>
                 </div>
               </div>
             )}
 
-            <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs flex items-center gap-3">
-              <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-500" />
-              <span>Your account is verified. Use your profile details anytime for quick WhatsApp inquiries and dealership support.</span>
-            </div>
+            {/* TAB 2: SAVED FAVORITES / WISHLIST */}
+            {profileTab === 'favorites' && (
+              <div className="space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+                  <div>
+                    <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">Saved Veterinary Products</h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Your bookmarked mineral mixtures, calcium tonics & formulations</p>
+                  </div>
+                  <span className="self-start sm:self-auto px-3 py-1 rounded-full bg-rose-500/15 text-rose-500 text-xs font-black">
+                    {savedProducts.length} Saved
+                  </span>
+                </div>
 
-            <div className="flex justify-end">
-              <button
-                onClick={onNavigateHome}
-                className="w-full sm:w-auto justify-center px-6 py-3 rounded-xl bg-gradient-to-r from-animex-orange-500 to-amber-600 text-white text-xs font-black flex items-center gap-2 shadow-lg hover:scale-105 transition-all"
-              >
-                <span>Browse Veterinary Products</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
+                {savedProducts.length === 0 ? (
+                  <div className="text-center py-12 px-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-3">
+                    <Heart className="w-10 h-10 text-slate-400 mx-auto" />
+                    <h4 className="text-sm font-black text-slate-800 dark:text-white">No Saved Favorites Yet</h4>
+                    <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                      Browse our Products Catalog and tap the heart icon on any product to save it here for quick repeat orders.
+                    </p>
+                    <button
+                      onClick={() => (onNavigateTab ? onNavigateTab('products') : onNavigateHome())}
+                      className="px-5 py-2.5 rounded-xl bg-animex-orange-500 hover:bg-animex-orange-600 text-white text-xs font-black inline-flex items-center gap-2"
+                    >
+                      <span>Browse Products</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {savedProducts.map(prod => (
+                      <div key={prod.id} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3">
+                        <div className="flex items-start gap-3">
+                          <img
+                            src={prod.image}
+                            alt={prod.title}
+                            className="w-16 h-16 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0 cursor-pointer"
+                            onClick={() => onOpenProductModal && onOpenProductModal(prod)}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <span className="text-[10px] font-black uppercase text-animex-orange-500">{prod.category}</span>
+                            <h4
+                              onClick={() => onOpenProductModal && onOpenProductModal(prod)}
+                              className="text-xs font-black text-slate-900 dark:text-white line-clamp-2 cursor-pointer hover:text-animex-orange-500 mt-0.5"
+                            >
+                              {prod.title}
+                            </h4>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-1">{prod.variants.join(', ')}</p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+                          {onOpenProductModal && (
+                            <button
+                              onClick={() => onOpenProductModal(prod)}
+                              className="flex-1 py-2 px-3 rounded-xl bg-animex-blue-600 hover:bg-animex-blue-700 text-white text-[11px] font-bold"
+                            >
+                              View Details
+                            </button>
+                          )}
+                          <a
+                            href={`https://wa.me/918999323908?text=Hello%20ANIMEX,%20I%20want%20quote%20for%20${encodeURIComponent(prod.title)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="p-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 text-emerald-500 hover:text-white border border-emerald-500/30 transition-all"
+                            title="WhatsApp Inquiry"
+                          >
+                            <MessageSquare className="w-4 h-4" />
+                          </a>
+                          <button
+                            onClick={() => handleRemoveFavorite(prod.id)}
+                            className="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-500 hover:text-white border border-rose-500/30 transition-all"
+                            title="Remove from Favorites"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 3: SECURITY & CHANGE PASSWORD */}
+            {profileTab === 'security' && (
+              <div className="space-y-5">
+                <div className="pb-4 border-b border-slate-100 dark:border-slate-800">
+                  <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">Security & Password</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Keep your ANIMEX farmer/dealer account secure with a strong password</p>
+                </div>
+
+                <form onSubmit={handleChangePassword} className="space-y-4 text-xs max-w-md">
+                  {currentUser.password && (
+                    <div className="space-y-1">
+                      <label className="font-extrabold text-slate-700 dark:text-slate-300">Current Password *</label>
+                      <input
+                        type={showChangePwd ? 'text' : 'password'}
+                        value={oldPwd}
+                        onChange={e => setOldPwd(e.target.value)}
+                        placeholder="Enter current password"
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
+                      />
+                    </div>
+                  )}
+
+                  <div className="space-y-1">
+                    <label className="font-extrabold text-slate-700 dark:text-slate-300">New Password * (Min 6 chars)</label>
+                    <div className="relative">
+                      <input
+                        type={showChangePwd ? 'text' : 'password'}
+                        value={newPwd}
+                        onChange={e => setNewPwd(e.target.value)}
+                        placeholder="Enter new password"
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowChangePwd(!showChangePwd)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                      >
+                        {showChangePwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-extrabold text-slate-700 dark:text-slate-300">Confirm New Password *</label>
+                    <input
+                      type={showChangePwd ? 'text' : 'password'}
+                      value={confirmPwd}
+                      onChange={e => setConfirmPwd(e.target.value)}
+                      placeholder="Re-enter new password"
+                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="px-6 py-3 rounded-xl bg-gradient-to-r from-animex-blue-600 to-animex-blue-700 hover:from-animex-orange-500 hover:to-amber-600 text-white font-black text-xs shadow-lg transition-all"
+                  >
+                    Update Account Password
+                  </button>
+                </form>
+              </div>
+            )}
+
+            {/* TAB 4: HELP & VETERINARY SUPPORT */}
+            {profileTab === 'support' && (
+              <div className="space-y-5">
+                <div className="pb-4 border-b border-slate-100 dark:border-slate-800">
+                  <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">Help & Veterinary Customer Care</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Direct access to ANIMEX livestock specialists & dealer desk</p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                  <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-3">
+                    <div className="flex items-center gap-2 font-black text-emerald-500 uppercase text-[11px]">
+                      <MessageSquare className="w-4 h-4" />
+                      <span>24x7 WhatsApp Desk</span>
+                    </div>
+                    <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                      Chat directly with our veterinary team for dosage advice, milk fat boosters, or bulk dealer pricing.
+                    </p>
+                    <a
+                      href={`https://wa.me/918999323908?text=Hello%20ANIMEX,%20I%20am%20${encodeURIComponent(currentUser.fullName)}%20from%20${encodeURIComponent(currentUser.district)}.%20I%20need%20support.`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md transition-all"
+                    >
+                      <span>Open WhatsApp Chat</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+
+                  <div className="p-5 rounded-2xl bg-animex-blue-500/10 border border-animex-blue-500/25 space-y-3">
+                    <div className="flex items-center gap-2 font-black text-sky-400 uppercase text-[11px]">
+                      <PhoneCall className="w-4 h-4" />
+                      <span>Toll-Free & Direct Helpline</span>
+                    </div>
+                    <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                      Speak with our registered Kopargaon headquarters team for dealership or dispatch assistance.
+                    </p>
+                    <a
+                      href="tel:18001234567"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-animex-blue-600 hover:bg-animex-blue-700 text-white font-bold shadow-md transition-all"
+                    >
+                      <span>Call 1800-123-4567</span>
+                    </a>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-3 pt-2">
+                  <button
+                    onClick={() => (onNavigateTab ? onNavigateTab('dealer-locator') : onNavigateHome())}
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-2"
+                  >
+                    <MapPin className="w-4 h-4 text-animex-orange-500" />
+                    <span>Locate Nearest Stockist</span>
+                  </button>
+                  <button
+                    onClick={() => (onNavigateTab ? onNavigateTab('contact') : onNavigateHome())}
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-2"
+                  >
+                    <Mail className="w-4 h-4 text-sky-500" />
+                    <span>Corporate & Contact Page</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
           </div>
         </div>
       </div>

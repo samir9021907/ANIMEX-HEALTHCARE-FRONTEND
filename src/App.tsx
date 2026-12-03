@@ -51,6 +51,7 @@ export const App: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedAnimal, setSelectedAnimal] = useState<string>('ALL');
   const [selectedDisease, setSelectedDisease] = useState<string>('ALL');
+  const [profileSection, setProfileSection] = useState<'overview' | 'favorites' | 'security' | 'support'>('overview');
   
   // Modal States & Scroll Preservation
   const [activeModalProduct, setActiveModalProduct] = useState<Product | null>(null);
@@ -256,6 +257,10 @@ export const App: React.FC = () => {
           darkMode={darkMode}
           setDarkMode={setDarkMode}
           currentUser={currentUser}
+          onSelectProfileSection={(sec) => {
+            setProfileSection(sec);
+            setActiveTab('profile');
+          }}
           onLogout={handleUserLogout}
         />
 
@@ -361,6 +366,10 @@ export const App: React.FC = () => {
               onUpdateProfile={handleUpdateProfile}
               onLogout={handleUserLogout}
               onNavigateHome={() => setActiveTab('home')}
+              onNavigateTab={setActiveTab}
+              products={productsList}
+              onOpenProductModal={(p) => openProductModal(p)}
+              initialProfileTab={profileSection}
             />
           )}
         </main>
