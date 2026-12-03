@@ -148,27 +148,6 @@ export const Header: React.FC<HeaderProps> = ({
               <Search className="w-4 h-4" />
             </button>
 
-            {currentUser && (
-              <button
-                onClick={() => setActiveTab('profile')}
-                className={`flex items-center gap-2 pl-1.5 pr-3.5 py-1.5 rounded-full text-xs font-bold border transition-all ${
-                  activeTab === 'profile'
-                    ? 'bg-animex-orange-500 text-white border-animex-orange-500 shadow-md shadow-animex-orange-500/25'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-animex-orange-500'
-                }`}
-                title="View & Edit Profile"
-              >
-                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 ${
-                  activeTab === 'profile'
-                    ? 'bg-white text-animex-orange-600'
-                    : 'bg-gradient-to-tr from-animex-orange-500 to-amber-500 text-white'
-                }`}>
-                  {currentUser.fullName.charAt(0).toUpperCase()}
-                </span>
-                <span className="max-w-[90px] truncate">{currentUser.fullName.split(' ')[0] || 'Profile'}</span>
-              </button>
-            )}
-
             <a
               href="https://wa.me/918999323908?text=Hello%20ANIMEX%20Health%20Care,%20I%20want%20product%20information"
               target="_blank"
@@ -178,6 +157,27 @@ export const Header: React.FC<HeaderProps> = ({
               <MessageSquare className="w-3.5 h-3.5 fill-current" />
               <span>{t('whatsappInquiry')}</span>
             </a>
+
+            {currentUser && (
+              <button
+                onClick={() => setActiveTab('profile')}
+                className={`flex items-center gap-2 pl-1.5 pr-3.5 py-1.5 rounded-full text-xs font-bold border transition-all whitespace-nowrap ${
+                  activeTab === 'profile'
+                    ? 'bg-animex-orange-500 text-white border-animex-orange-500 shadow-md shadow-animex-orange-500/25'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-animex-orange-500'
+                }`}
+                title={`${currentUser.fullName} - View & Edit Profile`}
+              >
+                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 ${
+                  activeTab === 'profile'
+                    ? 'bg-white text-animex-orange-600'
+                    : 'bg-gradient-to-tr from-animex-orange-500 to-amber-500 text-white'
+                }`}>
+                  {currentUser.fullName.charAt(0).toUpperCase()}
+                </span>
+                <span>Profile</span>
+              </button>
+            )}
           </div>
 
           {/* Mobile Quick Search, Profile & Menu Toggle */}
