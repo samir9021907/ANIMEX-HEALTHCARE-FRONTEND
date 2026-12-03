@@ -58,6 +58,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
   const [downloadingPdf, setDownloadingPdf] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showOnlyWishlist, setShowOnlyWishlist] = useState<boolean>(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState<boolean>(false);
 
   const animalsList: { id: string; label: string }[] = [
     { id: 'ALL', label: t('allAnimals') },
@@ -260,10 +261,10 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
       
       {/* Toast Notification Banner */}
       {toastMessage && (
-        <div className="fixed top-20 right-4 z-50 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl border border-white/20 text-xs font-bold flex items-center gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
+        <div className="fixed top-20 left-4 right-4 sm:left-auto sm:right-4 z-50 bg-slate-900 text-white px-4 sm:px-5 py-3 rounded-2xl shadow-2xl border border-white/20 text-xs font-bold flex items-center gap-3 animate-in fade-in slide-in-from-top-4 duration-300 max-w-md sm:ml-auto">
           <Sparkles className="w-4 h-4 text-animex-orange-400 shrink-0" />
-          <span>{toastMessage}</span>
-          <button onClick={() => setToastMessage(null)} className="text-slate-400 hover:text-white ml-2">
+          <span className="flex-1 break-words">{toastMessage}</span>
+          <button onClick={() => setToastMessage(null)} className="text-slate-400 hover:text-white ml-2 shrink-0">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -276,7 +277,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
             <Sparkles className="w-4 h-4" />
             <span>Complete Veterinary Portfolio</span>
           </div>
-          <h1 className="text-3xl font-black text-slate-900 dark:text-white font-sans mt-2">
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-sans mt-2">
             ANIMEX Product Catalog ({filteredProducts.length})
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
@@ -285,7 +286,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
         </div>
 
         {/* View mode toggle & sorting & Wishlist filter */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5 sm:gap-3 w-full sm:w-auto">
           {/* Saved Wishlist Button */}
           <button
             onClick={() => setShowOnlyWishlist(!showOnlyWishlist)}
@@ -297,7 +298,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
             title="Show My Saved Wishlist Items"
           >
             <Heart className={`w-4 h-4 ${wishlist.length > 0 ? 'fill-rose-500 text-rose-500' : ''} ${showOnlyWishlist ? 'fill-white text-white' : ''}`} />
-            <span>Saved Favorites ({wishlist.length})</span>
+            <span>Favorites ({wishlist.length})</span>
           </button>
 
           <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
@@ -336,10 +337,38 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      {/* Mobile Quick Search & Collapsible Filters Bar */}
+      <div className="lg:hidden space-y-3">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search products, SKU..."
+              className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl pl-9 pr-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-animex-orange-500 shadow-sm"
+            />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
+            className={`px-3.5 py-2.5 rounded-xl border text-xs font-black flex items-center gap-1.5 shrink-0 transition-all ${
+              mobileFiltersOpen || selectedAnimal !== 'ALL' || selectedCategory !== 'ALL' || selectedDisease !== 'ALL'
+                ? 'bg-animex-orange-500 text-white border-animex-orange-500 shadow-md'
+                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
+            }`}
+          >
+            <Filter className="w-4 h-4" />
+            <span>{mobileFiltersOpen ? 'Hide Filters' : 'Filters'}</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         
         {/* SIDEBAR FILTERS PANEL */}
-        <div className="lg:col-span-3 space-y-6 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm sticky top-24">
+        <div className={`${mobileFiltersOpen ? 'block' : 'hidden'} lg:block lg:col-span-3 space-y-6 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm lg:sticky lg:top-24`}>
           
           <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-2 font-black text-sm text-slate-900 dark:text-white">
@@ -583,15 +612,15 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
               {filteredProducts.map((product) => (
                 <div
                   key={product.id}
-                  className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-lg transition-all flex flex-col md:flex-row items-center justify-between gap-6"
+                  className="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-lg transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6"
                 >
-                  <div className="flex items-center gap-5 w-full md:w-2/3">
-                    <div className="w-28 h-28 rounded-2xl overflow-hidden shrink-0 relative cursor-pointer" onClick={() => onOpenProductModal(product)}>
+                  <div className="flex items-start sm:items-center gap-3.5 sm:gap-5 w-full md:w-2/3">
+                    <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl overflow-hidden shrink-0 relative cursor-pointer" onClick={() => onOpenProductModal(product)}>
                       <img src={product.image} alt={product.title} className="w-full h-full object-cover" />
                     </div>
 
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2">
+                    <div className="space-y-1.5 min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[10px] font-black uppercase bg-animex-blue-50 dark:bg-slate-800 text-animex-blue-600 dark:text-sky-400 px-2.5 py-0.5 rounded-md">
                           {product.category}
                         </span>
@@ -600,7 +629,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
 
                       <h3 
                         onClick={() => onOpenProductModal(product)}
-                        className="text-base font-black text-slate-900 dark:text-white hover:text-animex-orange-500 cursor-pointer transition-colors"
+                        className="text-sm sm:text-base font-black text-slate-900 dark:text-white hover:text-animex-orange-500 cursor-pointer transition-colors"
                       >
                         {product.title}
                       </h3>
@@ -609,16 +638,16 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                         {product.summary}
                       </p>
 
-                      <div className="text-[11px] text-slate-500 font-medium">
+                      <div className="text-[11px] text-slate-500 font-medium break-words">
                         Packs: <strong>{product.variants.join(', ')}</strong>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 w-full md:w-auto shrink-0 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-slate-800 justify-end">
+                  <div className="flex flex-wrap items-center gap-2 w-full md:w-auto shrink-0 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-slate-800 justify-stretch sm:justify-end">
                     <button
                       onClick={() => onOpenProductModal(product)}
-                      className="bg-animex-blue-600 hover:bg-animex-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors"
+                      className="flex-1 sm:flex-initial bg-animex-blue-600 hover:bg-animex-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors text-center"
                     >
                       View Specifications
                     </button>
@@ -626,7 +655,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                       href={`https://wa.me/918999323908?text=Hello%20ANIMEX,%20I%20want%20quote%20for%20${encodeURIComponent(product.title)}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-colors"
+                      className="flex-1 sm:flex-initial bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <MessageSquare className="w-4 h-4" />
                       <span>WhatsApp</span>

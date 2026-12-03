@@ -122,7 +122,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     <div className="space-y-16 pb-12">
       
       {/* 1. HERO SLIDER SECTION WITH ANIMATED ACCENTS */}
-      <section className="relative overflow-hidden min-h-[580px] lg:min-h-[640px] flex items-center bg-slate-950 text-white">
+      <section className="relative overflow-hidden min-h-[460px] sm:min-h-[560px] lg:min-h-[640px] flex items-center bg-slate-950 text-white">
         {/* Slide background visual with smooth gradient overlays */}
         <div className="absolute inset-0 z-0">
           <img
@@ -135,13 +135,13 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-animex-orange-500/20 via-transparent to-transparent" />
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 py-16 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div className="max-w-7xl mx-auto px-4 py-10 sm:py-16 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           
-          <div className="lg:col-span-7 space-y-6 animate-in fade-in duration-500" key={`slide-text-${currentSlide}`}>
+          <div className="lg:col-span-7 space-y-5 sm:space-y-6 animate-in fade-in duration-500" key={`slide-text-${currentSlide}`}>
             
             {/* Top pill badge */}
-            <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20 px-3.5 py-1.5 rounded-full text-xs font-bold text-animex-orange-400">
-              <Award className="w-4 h-4 text-animex-orange-400 animate-pulse" />
+            <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20 px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold text-animex-orange-400">
+              <Award className="w-4 h-4 text-animex-orange-400 animate-pulse shrink-0" />
               <span>{heroSlides[currentSlide].badge}</span>
             </div>
 
@@ -151,20 +151,20 @@ export const HomePage: React.FC<HomePageProps> = ({
             </h3>
 
             {/* Main Title */}
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black font-sans tracking-tight leading-tight text-white">
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black font-sans tracking-tight leading-tight text-white">
               {heroSlides[currentSlide].title}
             </h1>
 
             {/* Description */}
-            <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-2xl">
+            <p className="text-slate-300 text-xs sm:text-base leading-relaxed max-w-2xl">
               {heroSlides[currentSlide].description}
             </p>
 
             {/* Action buttons */}
-            <div className="flex flex-wrap items-center gap-4 pt-4">
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 pt-2 sm:pt-4">
               <button
                 onClick={() => setActiveTab('products')}
-                className="bg-gradient-to-r from-animex-orange-500 to-animex-orange-600 hover:from-animex-orange-600 hover:to-animex-orange-700 text-white font-extrabold px-7 py-3.5 rounded-2xl shadow-xl shadow-animex-orange-500/30 hover:scale-105 transition-all text-sm flex items-center gap-2"
+                className="bg-gradient-to-r from-animex-orange-500 to-animex-orange-600 hover:from-animex-orange-600 hover:to-animex-orange-700 text-white font-extrabold px-6 sm:px-7 py-3.5 rounded-2xl shadow-xl shadow-animex-orange-500/30 hover:scale-105 transition-all text-xs sm:text-sm flex items-center justify-center gap-2"
               >
                 <span>{heroSlides[currentSlide].ctaPrimary}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -172,9 +172,9 @@ export const HomePage: React.FC<HomePageProps> = ({
 
               <button
                 onClick={() => setActiveTab('dealer-locator')}
-                className="bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-md font-bold px-6 py-3.5 rounded-2xl transition-all text-sm flex items-center gap-2"
+                className="bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-md font-bold px-6 py-3.5 rounded-2xl transition-all text-xs sm:text-sm flex items-center justify-center gap-2"
               >
-                <MapPin className="w-4 h-4 text-animex-green-400" />
+                <MapPin className="w-4 h-4 text-animex-green-400 shrink-0" />
                 <span>{heroSlides[currentSlide].ctaSecondary}</span>
               </button>
             </div>
@@ -244,18 +244,18 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {/* 2. STATISTICS STRIP */}
-      <section className="max-w-7xl mx-auto px-4 -mt-10 relative z-20">
-        <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 md:p-8 shadow-xl border border-slate-200/80 dark:border-slate-800 grid grid-cols-2 lg:grid-cols-4 gap-6 text-center divide-y lg:divide-y-0 lg:divide-x divide-slate-100 dark:divide-slate-800">
+      <section className="max-w-7xl mx-auto px-4 -mt-8 sm:-mt-10 relative z-20">
+        <div className="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-6 md:p-8 shadow-xl border border-slate-200/80 dark:border-slate-800 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 text-center">
           
           <div
             onClick={() => setActiveTab('products')}
-            className="space-y-1 cursor-pointer group hover:scale-105 transition-all p-2 rounded-2xl"
+            className="space-y-1 cursor-pointer group hover:scale-105 transition-all p-2.5 sm:p-3 rounded-2xl border border-slate-100 dark:border-slate-800/80 lg:border-0"
             title="Click to view all 50+ products"
           >
-            <div className="text-3xl lg:text-4xl font-black text-animex-blue-600 dark:text-sky-400 font-sans group-hover:text-animex-orange-500 transition-colors">
+            <div className="text-2xl sm:text-3xl lg:text-4xl font-black text-animex-blue-600 dark:text-sky-400 font-sans group-hover:text-animex-orange-500 transition-colors">
               50+
             </div>
-            <div className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider group-hover:text-slate-900 dark:group-hover:text-white">
+            <div className="text-[11px] sm:text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider group-hover:text-slate-900 dark:group-hover:text-white">
               {t('formulationsCount')}
             </div>
             <div className="text-[10px] font-extrabold text-animex-orange-500 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -265,13 +265,13 @@ export const HomePage: React.FC<HomePageProps> = ({
 
           <div
             onClick={() => setActiveTab('dealer-locator')}
-            className="space-y-1 pt-4 lg:pt-0 cursor-pointer group hover:scale-105 transition-all p-2 rounded-2xl"
+            className="space-y-1 cursor-pointer group hover:scale-105 transition-all p-2.5 sm:p-3 rounded-2xl border border-slate-100 dark:border-slate-800/80 lg:border-0"
             title="Click to find authorized dealers"
           >
-            <div className="text-3xl lg:text-4xl font-black text-animex-orange-500 font-sans group-hover:text-animex-blue-600 transition-colors">
+            <div className="text-2xl sm:text-3xl lg:text-4xl font-black text-animex-orange-500 font-sans group-hover:text-animex-blue-600 transition-colors">
               1,000+
             </div>
-            <div className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider group-hover:text-slate-900 dark:group-hover:text-white">
+            <div className="text-[11px] sm:text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider group-hover:text-slate-900 dark:group-hover:text-white">
               {t('dealersNationwide')}
             </div>
             <div className="text-[10px] font-extrabold text-animex-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -281,13 +281,13 @@ export const HomePage: React.FC<HomePageProps> = ({
 
           <div
             onClick={() => setActiveTab('contact')}
-            className="space-y-1 pt-4 lg:pt-0 cursor-pointer group hover:scale-105 transition-all p-2 rounded-2xl"
+            className="space-y-1 cursor-pointer group hover:scale-105 transition-all p-2.5 sm:p-3 rounded-2xl border border-slate-100 dark:border-slate-800/80 lg:border-0"
             title="Click to see farmer reviews & contact"
           >
-            <div className="text-3xl lg:text-4xl font-black text-animex-green-600 dark:text-emerald-400 font-sans group-hover:text-animex-orange-500 transition-colors">
+            <div className="text-2xl sm:text-3xl lg:text-4xl font-black text-animex-green-600 dark:text-emerald-400 font-sans group-hover:text-animex-orange-500 transition-colors">
               10,000+
             </div>
-            <div className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider group-hover:text-slate-900 dark:group-hover:text-white">
+            <div className="text-[11px] sm:text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider group-hover:text-slate-900 dark:group-hover:text-white">
               {t('farmersServed')}
             </div>
             <div className="text-[10px] font-extrabold text-animex-green-600 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -297,13 +297,13 @@ export const HomePage: React.FC<HomePageProps> = ({
 
           <div
             onClick={() => setActiveTab('products')}
-            className="space-y-1 pt-4 lg:pt-0 cursor-pointer group hover:scale-105 transition-all p-2 rounded-2xl"
+            className="space-y-1 cursor-pointer group hover:scale-105 transition-all p-2.5 sm:p-3 rounded-2xl border border-slate-100 dark:border-slate-800/80 lg:border-0"
             title="Click to check quality formulations"
           >
-            <div className="text-3xl lg:text-4xl font-black text-slate-900 dark:text-white font-sans group-hover:text-animex-blue-600 transition-colors">
+            <div className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 dark:text-white font-sans group-hover:text-animex-blue-600 transition-colors">
               99.8%
             </div>
-            <div className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider group-hover:text-slate-900 dark:group-hover:text-white">
+            <div className="text-[11px] sm:text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider group-hover:text-slate-900 dark:group-hover:text-white">
               {t('qualityAssurance')}
             </div>
             <div className="text-[10px] font-extrabold text-animex-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -535,7 +535,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 6. INTERACTIVE DISEASE SOLUTION FINDER */}
       <section className="max-w-7xl mx-auto px-4">
-        <div className="glass-panel p-8 md:p-12 rounded-3xl border border-animex-blue-500/20 shadow-xl bg-gradient-to-br from-animex-blue-900/10 via-slate-900/5 to-animex-orange-500/10">
+        <div className="glass-panel p-5 sm:p-8 md:p-12 rounded-3xl border border-animex-blue-500/20 shadow-xl bg-gradient-to-br from-animex-blue-900/10 via-slate-900/5 to-animex-orange-500/10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             
             <div className="lg:col-span-5 space-y-4">
@@ -774,9 +774,9 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 10. CALL TO ACTION FOOTER BANNER */}
       <section className="max-w-7xl mx-auto px-4">
-        <div className="bg-gradient-to-r from-animex-blue-900 via-animex-blue-800 to-animex-orange-600 rounded-3xl p-8 sm:p-12 text-white shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="bg-gradient-to-r from-animex-blue-900 via-animex-blue-800 to-animex-orange-600 rounded-3xl p-6 sm:p-12 text-white shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2 relative z-10 max-w-2xl">
-            <h2 className="text-2xl sm:text-3xl font-black font-sans">
+            <h2 className="text-xl sm:text-3xl font-black font-sans">
               Expand Your Business with ANIMEX Dealer Network
             </h2>
             <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
@@ -784,7 +784,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-row items-center gap-3 relative z-10 shrink-0">
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 relative z-10 w-full md:w-auto shrink-0">
             <button
               onClick={() => {
                 if (onOpenDealerRegistration) {
@@ -793,7 +793,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   setActiveTab('dealer-locator');
                 }
               }}
-              className="bg-white text-animex-blue-900 hover:bg-slate-100 font-black px-5 sm:px-6 py-3.5 rounded-2xl text-xs uppercase tracking-wider shadow-lg transition-all hover:scale-105 whitespace-nowrap"
+              className="bg-white text-animex-blue-900 hover:bg-slate-100 font-black px-5 sm:px-6 py-3.5 rounded-2xl text-xs uppercase tracking-wider shadow-lg transition-all hover:scale-105 text-center justify-center flex items-center"
             >
               Apply for Dealership
             </button>
@@ -802,7 +802,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               onClick={() => {
                 window.open('https://wa.me/918999323908?text=Hello%20ANIMEX,%20I%20want%20to%20apply%20for%20dealership%20and%20product%20distribution.', '_blank');
               }}
-              className="bg-animex-orange-500 hover:bg-animex-orange-600 text-white font-black px-4 sm:px-5 py-3.5 rounded-2xl text-xs uppercase tracking-wider flex items-center gap-2 transition-all shadow-md hover:scale-105 whitespace-nowrap"
+              className="bg-animex-orange-500 hover:bg-animex-orange-600 text-white font-black px-4 sm:px-5 py-3.5 rounded-2xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md hover:scale-105 text-center"
             >
               <PhoneCall className="w-4 h-4 shrink-0" />
               <span>Call Helpline / WhatsApp</span>

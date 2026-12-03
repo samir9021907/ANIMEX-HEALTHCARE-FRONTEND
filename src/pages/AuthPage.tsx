@@ -406,20 +406,20 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
   // ─── AUTHENTICATION SPLIT CARD ──────────────────────────────────────────
   return (
-    <div className="min-h-screen flex items-center justify-center relative overflow-hidden py-10 sm:py-14 px-4 bg-gradient-to-br from-sky-50 via-white to-orange-50 dark:from-slate-950 dark:via-[#071930] dark:to-[#1D1008]">
+    <div className="min-h-screen flex items-center justify-center relative overflow-hidden py-5 sm:py-12 px-3 sm:px-4 bg-gradient-to-br from-sky-50 via-white to-orange-50 dark:from-slate-950 dark:via-[#071930] dark:to-[#1D1008]">
       {/* Subtle Ambient Blue & Orange Page Glow */}
       <div className="absolute -top-24 -left-24 w-96 h-96 bg-animex-blue-500/15 dark:bg-animex-blue-500/20 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-animex-orange-500/15 dark:bg-animex-orange-500/20 rounded-full blur-3xl pointer-events-none" />
 
       <div className="w-full max-w-5xl mx-auto relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-2xl hover:shadow-[0_24px_60px_-12px_rgba(15,76,129,0.28)] dark:hover:shadow-[0_24px_60px_-12px_rgba(249,115,22,0.22)] transition-all duration-500 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="grid grid-cols-1 lg:grid-cols-12 rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl hover:shadow-[0_24px_60px_-12px_rgba(15,76,129,0.28)] dark:hover:shadow-[0_24px_60px_-12px_rgba(249,115,22,0.22)] transition-all duration-500 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
 
         {/* LEFT BRAND PANEL (BALANCED ANIMEX ROYAL BLUE & VIBRANT ORANGE GRADIENT) */}
-        <div className="lg:col-span-5 bg-[linear-gradient(135deg,#093761_0%,#0F4C81_32%,#EA580C_75%,#F97316_100%)] text-white p-8 flex flex-col justify-between relative overflow-hidden">
+        <div className="lg:col-span-5 bg-[linear-gradient(135deg,#093761_0%,#0F4C81_32%,#EA580C_75%,#F97316_100%)] text-white p-5 sm:p-8 flex flex-col justify-between relative overflow-hidden">
           <div className="absolute -top-12 -right-12 w-72 h-72 bg-animex-orange-500/45 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute -bottom-20 -left-16 w-72 h-72 bg-animex-orange-600/35 rounded-full blur-3xl pointer-events-none" />
 
-          <div className="relative z-10 space-y-6">
+          <div className="relative z-10 space-y-4 sm:space-y-6">
             <BrandLogo size="md" className="text-white" />
 
             <div>
@@ -427,15 +427,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 <Sparkles className="w-3 h-3 text-amber-300" />
                 <span>Farmer & Dealer Account</span>
               </span>
-              <h1 className="text-2xl sm:text-3xl font-black mt-3 leading-tight text-white drop-shadow-sm">
+              <h1 className="text-xl sm:text-3xl font-black mt-2.5 sm:mt-3 leading-tight text-white drop-shadow-sm">
                 Welcome to ANIMEX Animal Health Care
               </h1>
-              <p className="text-xs text-blue-50/90 mt-2 leading-relaxed">
+              <p className="text-xs text-blue-50/90 mt-1.5 sm:mt-2 leading-relaxed">
                 Create your free account or sign in with Mobile OTP for quick veterinary quotations, dealer updates, and livestock care support.
               </p>
             </div>
 
-            <div className="space-y-3 pt-2 text-xs text-white/95">
+            <div className="hidden sm:block space-y-3 pt-2 text-xs text-white/95">
               <div className="flex items-center gap-3">
                 <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
                 <span>Quick Mobile OTP & Password Sign In</span>
@@ -451,14 +451,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             </div>
           </div>
 
-          <div className="relative z-10 pt-8 border-t border-white/20 mt-8 text-[11px] text-white/90 flex items-center gap-2">
+          <div className="relative z-10 pt-4 sm:pt-8 border-t border-white/20 mt-4 sm:mt-8 text-[11px] text-white/90 flex items-center gap-2">
             <PhoneCall className="w-4 h-4 text-amber-200 shrink-0" />
             <span>Need Help? Toll-Free: <strong className="text-white">1800-123-4567</strong></span>
           </div>
         </div>
 
         {/* RIGHT AUTH FORM PANEL */}
-        <div className="lg:col-span-7 p-6 sm:p-10 space-y-6">
+        <div className="lg:col-span-7 p-4 sm:p-10 space-y-5 sm:space-y-6">
 
           {/* Top Mode Tabs */}
           {mode !== 'forgot' ? (
@@ -544,7 +544,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           {mode === 'signin' && (
             <div className="space-y-5">
               {/* Password vs Mobile OTP Toggle */}
-              <div className="flex items-center gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
                 <button
                   type="button"
                   onClick={() => {
@@ -695,7 +695,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     </div>
                   )}
 
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
                     {otpSent && (
                       <button
                         type="button"
@@ -771,7 +771,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   />
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <button
                     type="button"
                     onClick={() => {

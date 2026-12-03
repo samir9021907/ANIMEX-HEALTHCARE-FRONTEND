@@ -130,13 +130,13 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
     <div className="max-w-7xl mx-auto px-4 py-8 space-y-10">
 
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-animex-blue-900 to-slate-900 p-8 sm:p-12 rounded-3xl text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
+      <div className="bg-gradient-to-r from-slate-900 via-animex-blue-900 to-slate-900 p-6 sm:p-12 rounded-3xl text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
           <div className="inline-flex items-center gap-2 bg-animex-green-500/20 text-animex-green-400 px-3 py-1 rounded-full text-xs font-bold border border-animex-green-500/30">
             <MapPin className="w-4 h-4" />
             <span>1,000+ Stockists Nationwide</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-black font-sans">
+          <h1 className="text-2xl sm:text-4xl font-black font-sans">
             ANIMEX Authorized Dealer Network
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
@@ -149,7 +149,7 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
             setErrors({});
             setShowRegModal(true);
           }}
-          className="bg-gradient-to-r from-animex-orange-500 to-animex-orange-600 hover:from-animex-orange-600 hover:to-animex-orange-700 text-white font-black px-6 py-3.5 rounded-2xl shadow-xl transition-all text-xs uppercase tracking-wider flex items-center gap-2 shrink-0"
+          className="w-full md:w-auto justify-center bg-gradient-to-r from-animex-orange-500 to-animex-orange-600 hover:from-animex-orange-600 hover:to-animex-orange-700 text-white font-black px-6 py-3.5 rounded-2xl shadow-xl transition-all text-xs uppercase tracking-wider flex items-center gap-2 shrink-0"
         >
           <PlusCircle className="w-4 h-4" />
           <span>Become an Authorized Dealer</span>
@@ -157,7 +157,7 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+      <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
 
         {/* Search */}
         <div className="relative">
@@ -185,21 +185,21 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
           </select>
         </div>
 
-        <div className="text-xs font-extrabold text-slate-500 text-right">
+        <div className="text-xs font-extrabold text-slate-500 text-left sm:text-right">
           Showing <strong>{filteredDealers.length}</strong> Authorized Stockists
         </div>
 
       </div>
 
       {/* Dealer Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
         {filteredDealers.map((dealer) => (
           <div
             key={dealer.id}
-            className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all space-y-4 flex flex-col justify-between"
+            className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all space-y-4 flex flex-col justify-between"
           >
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[10px] font-black uppercase bg-animex-green-50 dark:bg-emerald-950 text-animex-green-600 dark:text-emerald-400 px-2.5 py-1 rounded-md flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3" />
                   <span>Authorized Stockist</span>
@@ -221,9 +221,9 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
                   <span>{dealer.phone}</span>
                 </div>
                 {dealer.email && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <Mail className="w-4 h-4 text-animex-green-500 shrink-0" />
-                    <span>{dealer.email}</span>
+                    <span className="break-all">{dealer.email}</span>
                   </div>
                 )}
                 <div className="flex items-start gap-2 pt-1">
@@ -246,8 +246,8 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
 
       {/* DEALER REGISTRATION MODAL */}
       {showRegModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-3xl p-6 md:p-8 border border-slate-200 dark:border-slate-800 shadow-2xl relative space-y-5 my-8">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-2xl relative space-y-5 my-4 sm:my-8">
 
             <button
               onClick={() => setShowRegModal(false)}

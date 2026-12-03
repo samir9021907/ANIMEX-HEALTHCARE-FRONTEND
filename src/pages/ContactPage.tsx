@@ -99,19 +99,19 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
       </div>
 
       {/* Corporate Registration Highlights Banner */}
-      <div className="bg-gradient-to-br from-slate-900 via-animex-blue-950 to-slate-900 p-8 rounded-3xl text-white shadow-xl border border-slate-800 space-y-6">
+      <div className="bg-gradient-to-br from-slate-900 via-animex-blue-950 to-slate-900 p-5 sm:p-8 rounded-3xl text-white shadow-xl border border-slate-800 space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
-          <div>
+          <div className="min-w-0">
             <div className="inline-flex items-center gap-2 bg-animex-orange-500/20 text-animex-orange-400 px-3 py-1 rounded-full text-xs font-bold mb-2">
-              <ShieldCheck className="w-4 h-4" />
+              <ShieldCheck className="w-4 h-4 shrink-0" />
               <span>ROC Pune Registered Private Limited Company</span>
             </div>
-            <h2 className="text-xl font-black text-white font-sans">
+            <h2 className="text-lg sm:text-xl font-black text-white font-sans break-all">
               CIN: {COMPANY_DETAILS.cin}
             </h2>
           </div>
 
-          <div className="flex items-center gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs">
             <span className="bg-emerald-500/20 text-emerald-400 px-3 py-1.5 rounded-xl border border-emerald-500/30 font-bold">
               Status: Active
             </span>
@@ -189,14 +189,14 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
                 <span>Helpline: <strong>+91 {COMPANY_DETAILS.phone} / {COMPANY_DETAILS.tollFree}</strong></span>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <Mail className="w-4 h-4 text-animex-green-500 shrink-0" />
-                <span>{COMPANY_DETAILS.email}</span>
+                <span className="break-all">{COMPANY_DETAILS.email}</span>
               </div>
             </div>
           </div>
 
-          <div className="bg-gradient-to-r from-emerald-600 to-teal-700 p-6 rounded-3xl text-white space-y-3 shadow-lg">
+          <div className="bg-gradient-to-r from-emerald-600 to-teal-700 p-5 sm:p-6 rounded-3xl text-white space-y-3 shadow-lg">
             <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider">
               <MessageSquare className="w-4 h-4" />
               <span>Direct WhatsApp Desk</span>
@@ -208,7 +208,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
               href={`https://wa.me/91${COMPANY_DETAILS.phone}?text=Hello%20ANIMEX,%20I%20have%20a%20corporate%20inquiry`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 bg-white text-emerald-800 hover:bg-emerald-50 font-black text-xs px-4 py-2.5 rounded-xl shadow transition-colors"
+              className="inline-flex items-center justify-center gap-2 bg-white text-emerald-800 hover:bg-emerald-50 font-black text-xs px-4 py-2.5 rounded-xl shadow transition-colors w-full sm:w-auto"
             >
               <span>Chat on WhatsApp (+91 {COMPANY_DETAILS.phone})</span>
             </a>
@@ -217,7 +217,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
         </div>
 
         {/* Right Contact Form */}
-        <div className="lg:col-span-7 bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+        <div className="lg:col-span-7 bg-white dark:bg-slate-900 p-5 sm:p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
           <div className="space-y-1">
             <h2 className="text-xl font-black text-slate-900 dark:text-white">
               Send an Online Message
@@ -385,10 +385,10 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
               >
                 <button
                   onClick={() => setActiveFaq(isOpen ? null : faq.id)}
-                  className="w-full p-4 text-left flex items-center justify-between font-black text-xs text-slate-900 dark:text-white hover:text-animex-orange-500 transition-colors"
+                  className="w-full p-4 text-left flex items-center justify-between gap-3 font-black text-xs text-slate-900 dark:text-white hover:text-animex-orange-500 transition-colors"
                 >
                   <span>{faq.question}</span>
-                  <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                  <ChevronDown className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                 </button>
                 {isOpen && (
                   <div className="p-4 pt-0 text-xs text-slate-600 dark:text-slate-400 leading-relaxed border-t border-slate-100 dark:border-slate-800/60">

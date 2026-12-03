@@ -72,8 +72,8 @@ export const Footer: React.FC<FooterProps> = ({ setActiveTab }) => {
   ];
 
   return (
-    <footer className="bg-gradient-to-b from-slate-900 via-animex-blue-950 to-slate-950 text-slate-300 pt-16 pb-8 border-t border-slate-800">
-      <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-slate-800/80">
+    <footer className="bg-gradient-to-b from-slate-900 via-animex-blue-950 to-slate-950 text-slate-300 pt-12 sm:pt-16 pb-8 border-t border-slate-800">
+      <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 sm:gap-10 pb-10 sm:pb-12 border-b border-slate-800/80">
         
         {/* Brand Overview & Certification */}
         <div className="lg:col-span-2 space-y-4">
@@ -103,9 +103,9 @@ export const Footer: React.FC<FooterProps> = ({ setActiveTab }) => {
               <Phone className="w-4 h-4 text-animex-green-500 shrink-0" />
               <span>{t('tollFree')}: +91 8999323908 / 1800-123-4567</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <Mail className="w-4 h-4 text-animex-blue-500 shrink-0" />
-              <span>animexanimalhealthcare@gmail.com</span>
+              <span className="break-all">animexanimalhealthcare@gmail.com</span>
             </div>
           </div>
         </div>
@@ -165,7 +165,7 @@ export const Footer: React.FC<FooterProps> = ({ setActiveTab }) => {
                   if (emailError) setEmailError('');
                 }}
                 placeholder="Enter email address..."
-                className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-animex-orange-500 transition-colors"
+                className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2.5 pr-12 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-animex-orange-500 transition-colors"
               />
               <button
                 type="submit"
@@ -199,7 +199,7 @@ export const Footer: React.FC<FooterProps> = ({ setActiveTab }) => {
       </div>
 
       {/* Bottom Disclaimer & Copyright */}
-      <div className="max-w-7xl mx-auto px-4 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
+      <div className="max-w-7xl mx-auto px-4 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-[11px] text-slate-500 text-center md:text-left">
         <div>
           © {new Date().getFullYear()} {t('rightsReserved')}
         </div>

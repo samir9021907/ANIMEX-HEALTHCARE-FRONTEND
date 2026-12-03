@@ -13,8 +13,8 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 }) => {
   const logoHeights = {
     sm: 'h-9',
-    md: 'h-12 md:h-16',
-    lg: 'h-20 md:h-24'
+    md: 'h-10 sm:h-12 md:h-16',
+    lg: 'h-16 sm:h-20 md:h-24'
   };
 
   return (

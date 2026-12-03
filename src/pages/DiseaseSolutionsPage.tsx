@@ -26,12 +26,12 @@ export const DiseaseSolutionsPage: React.FC<DiseaseSolutionsPageProps> = ({
     <div className="max-w-7xl mx-auto px-4 py-8 space-y-10">
       
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-animex-blue-900 via-slate-900 to-animex-blue-950 p-8 sm:p-12 rounded-3xl text-white shadow-xl space-y-3 relative overflow-hidden">
+      <div className="bg-gradient-to-r from-animex-blue-900 via-slate-900 to-animex-blue-950 p-6 sm:p-12 rounded-3xl text-white shadow-xl space-y-3 relative overflow-hidden">
         <div className="inline-flex items-center gap-2 bg-animex-orange-500/20 text-animex-orange-400 px-3 py-1 rounded-full text-xs font-bold border border-animex-orange-500/30">
           <Stethoscope className="w-4 h-4" />
           <span>Veterinary Symptom Directory</span>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-black font-sans">
+        <h1 className="text-2xl sm:text-4xl font-black font-sans">
           Disease Solutions & Treatment Protocols
         </h1>
         <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
@@ -40,17 +40,17 @@ export const DiseaseSolutionsPage: React.FC<DiseaseSolutionsPageProps> = ({
       </div>
 
       {/* Disease Cards Grid */}
-      <div className="space-y-8">
+      <div className="space-y-6 sm:space-y-8">
         {diseases.map((disease) => {
           const recommended = getRecommendedProducts(disease.slug);
           return (
             <div
               key={disease.id}
-              className="bg-white dark:bg-slate-900 rounded-3xl p-6 md:p-8 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-lg transition-all space-y-6"
+              className="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-6 md:p-8 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-lg transition-all space-y-5 sm:space-y-6"
             >
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[10px] font-black uppercase bg-animex-blue-50 dark:bg-slate-800 text-animex-blue-600 dark:text-sky-400 px-2.5 py-0.5 rounded-md">
                       {disease.category}
                     </span>

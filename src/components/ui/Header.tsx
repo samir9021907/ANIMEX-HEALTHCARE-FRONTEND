@@ -52,12 +52,13 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="sticky top-0 z-50 transition-colors duration-300">
       {/* Top Corporate Contact Bar */}
-      <div className="bg-gradient-to-r from-animex-blue-900 via-animex-blue-800 to-animex-blue-900 text-white text-xs py-2 px-4 border-b border-animex-blue-700/50">
+      <div className="bg-gradient-to-r from-animex-blue-900 via-animex-blue-800 to-animex-blue-900 text-white text-[11px] sm:text-xs py-2 px-3 sm:px-4 border-b border-animex-blue-700/50">
         <div className="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3 sm:gap-6">
             <a href="tel:18001234567" className="flex items-center gap-1.5 hover:text-animex-orange-500 transition-colors">
-              <PhoneCall className="w-3.5 h-3.5 text-animex-orange-500" />
-              <span>{t('tollFree')}: <strong>1800-123-4567</strong></span>
+              <PhoneCall className="w-3.5 h-3.5 text-animex-orange-500 shrink-0" />
+              <span className="hidden xs:inline">{t('tollFree')}: </span>
+              <strong>1800-123-4567</strong>
             </a>
             <a href="mailto:info@animexhealth.com" className="hidden sm:flex items-center gap-1.5 hover:text-animex-orange-500 transition-colors">
               <Mail className="w-3.5 h-3.5 text-animex-green-500" />
@@ -65,7 +66,7 @@ export const Header: React.FC<HeaderProps> = ({
             </a>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 ml-auto">
             <span className="hidden lg:inline-block text-slate-300 text-[11px]">
               {t('isoCertified')}
             </span>
@@ -76,7 +77,7 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Dark / Light Toggle */}
             <button
               onClick={() => setDarkMode(!darkMode)}
-              className="p-1 rounded-full hover:bg-animex-blue-700 text-slate-200 hover:text-white transition-colors"
+              className="p-1.5 rounded-full hover:bg-animex-blue-700 text-slate-200 hover:text-white transition-colors"
               title="Toggle theme"
             >
               {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-300" />}
@@ -85,10 +86,10 @@ export const Header: React.FC<HeaderProps> = ({
             {onLogout && (
               <button
                 onClick={onLogout}
-                className="flex items-center gap-1.5 bg-rose-500/20 hover:bg-rose-500 text-rose-200 hover:text-white border border-rose-400/40 px-3 py-1 rounded-full text-[11px] font-bold transition-all"
+                className="flex items-center gap-1 sm:gap-1.5 bg-rose-500/20 hover:bg-rose-500 text-rose-200 hover:text-white border border-rose-400/40 px-2.5 sm:px-3 py-1 rounded-full text-[11px] font-bold transition-all"
                 title="Logout from Account"
               >
-                <LogOut className="w-3 h-3" />
+                <LogOut className="w-3 h-3 shrink-0" />
                 <span>Logout</span>
               </button>
             )}
@@ -97,13 +98,13 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Main Glassmorphism Header Bar */}
-      <div className="glass-panel border-b shadow-sm py-3 px-4 transition-all">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
+      <div className="glass-panel border-b shadow-sm py-2.5 sm:py-3 px-3 sm:px-4 transition-all">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
           
           {/* Logo */}
           <div 
             onClick={() => setActiveTab('home')}
-            className="cursor-pointer"
+            className="cursor-pointer min-w-0"
           >
             <BrandLogo size="md" />
           </div>
@@ -130,7 +131,7 @@ export const Header: React.FC<HeaderProps> = ({
             })}
           </nav>
 
-          {/* Quick Actions */}
+          {/* Desktop Quick Actions */}
           <div className="hidden md:flex items-center gap-3 shrink-0">
             <button
               onClick={() => {
@@ -154,19 +155,35 @@ export const Header: React.FC<HeaderProps> = ({
             </a>
           </div>
 
-          {/* Mobile Menu Button */}
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
-          >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
+          {/* Mobile Quick Search + Menu Toggle */}
+          <div className="flex items-center gap-2 lg:hidden shrink-0">
+            <button
+              onClick={() => {
+                setActiveTab('products');
+                setMobileMenuOpen(false);
+                if (onOpenSearch) onOpenSearch();
+              }}
+              className="md:hidden p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+              title={t('searchPlaceholder')}
+              aria-label="Search products"
+            >
+              <Search className="w-5 h-5" />
+            </button>
+
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+              aria-label="Toggle navigation menu"
+            >
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Mobile Drawer Navigation */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 p-4 space-y-3 animate-in slide-in-from-top duration-200 shadow-xl">
+        <div className="lg:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 p-4 space-y-3 animate-in slide-in-from-top duration-200 shadow-2xl max-h-[80vh] overflow-y-auto">
           {navLinks.map((link) => {
             const Icon = link.icon;
             const isActive = activeTab === link.id;
@@ -183,7 +200,7 @@ export const Header: React.FC<HeaderProps> = ({
                     : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-4 h-4 shrink-0" />
                 <span>{link.label}</span>
               </button>
             );
@@ -193,6 +210,17 @@ export const Header: React.FC<HeaderProps> = ({
           <LanguageSwitcher variant="mobile" />
 
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-2">
+            <a
+              href="https://wa.me/918999323908?text=Hello%20ANIMEX%20Health%20Care,%20I%20want%20product%20information"
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl text-sm font-bold bg-gradient-to-r from-animex-green-600 to-emerald-500 text-white shadow-md transition-all"
+            >
+              <MessageSquare className="w-4 h-4 fill-current" />
+              <span>{t('whatsappInquiry')}</span>
+            </a>
+
             {onLogout && (
               <button
                 onClick={() => {

@@ -46,12 +46,12 @@ export const BlogsPage: React.FC<BlogsPageProps> = ({ blogs }) => {
     <div className="max-w-7xl mx-auto px-4 py-8 space-y-10">
       
       {/* 1. HEADER BANNER */}
-      <div className="bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 text-white p-8 sm:p-12 rounded-3xl shadow-2xl space-y-4 relative overflow-hidden border border-slate-800">
+      <div className="bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 text-white p-6 sm:p-12 rounded-3xl shadow-2xl space-y-4 relative overflow-hidden border border-slate-800">
         <div className="inline-flex items-center gap-2 bg-animex-orange-500/20 text-animex-orange-400 px-3.5 py-1.5 rounded-full text-xs font-black border border-animex-orange-500/30 uppercase tracking-wider">
           <Award className="w-4 h-4" />
           <span>Scientific Livestock Nutrition & Veterinary Insights</span>
         </div>
-        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black font-sans tracking-tight">
+        <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black font-sans tracking-tight">
           Veterinary Knowledge & Advisory
         </h1>
         <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed font-medium">
@@ -170,20 +170,20 @@ export const BlogsPage: React.FC<BlogsPageProps> = ({ blogs }) => {
 
       {/* 4. BLOG DETAIL MODAL */}
       {selectedBlog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-3xl rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-2xl relative my-8 max-h-[90vh] flex flex-col">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-3xl rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-2xl relative my-4 sm:my-8 max-h-[92vh] flex flex-col">
             
             {/* Close Button */}
             <button
               onClick={() => setSelectedBlog(null)}
-              className="absolute top-4 right-4 z-20 p-3 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors shadow-md"
+              className="absolute top-3 right-3 sm:top-4 sm:right-4 z-20 p-2.5 sm:p-3 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors shadow-md"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <div className="overflow-y-auto p-6 md:p-8 space-y-6">
+            <div className="overflow-y-auto p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6">
               
-              <div className="h-64 sm:h-72 rounded-2xl overflow-hidden relative shadow-inner">
+              <div className="h-48 sm:h-72 rounded-2xl overflow-hidden relative shadow-inner">
                 <img src={selectedBlog.coverImage} alt={selectedBlog.title} className="w-full h-full object-cover" />
                 <span className="absolute top-4 left-4 bg-animex-orange-500 text-white text-xs font-black uppercase px-4 py-1.5 rounded-full shadow-lg">
                   {selectedBlog.category}

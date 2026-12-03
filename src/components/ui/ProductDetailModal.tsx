@@ -67,20 +67,20 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({ product,
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-2xl relative my-8 max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200">
+      <div className="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-2xl relative my-2 sm:my-8 max-h-[94vh] flex flex-col">
         
         {/* Modal Top Header Bar with Back Button */}
-        <div className="flex items-center justify-between px-6 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 shrink-0 gap-2">
           <button
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-animex-orange-500 font-extrabold text-xs px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-all hover:scale-105"
+            className="inline-flex items-center gap-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-animex-orange-500 font-extrabold text-xs px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-all hover:scale-105"
           >
             <ArrowLeft className="w-4 h-4 text-animex-orange-500" />
-            <span>← Back</span>
+            <span>Back</span>
           </button>
 
-          <span className="text-xs font-black text-slate-500 dark:text-slate-400 hidden sm:inline-block">
+          <span className="text-xs font-black text-slate-500 dark:text-slate-400 hidden sm:inline-block truncate">
             {product.category} Specifications & Direct Quote
           </span>
 
@@ -93,15 +93,15 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({ product,
           </button>
         </div>
 
-        <div className="overflow-y-auto p-6 md:p-8 space-y-8">
+        <div className="overflow-y-auto p-4 sm:p-6 md:p-8 space-y-6 sm:space-y-8">
           
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-start">
             
             {/* Left Image & Pack Selector */}
             <div className="md:col-span-5 space-y-4">
               <div 
                 onClick={() => setIsImageFullOpen(true)}
-                className="h-72 rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 relative shadow-inner cursor-pointer group"
+                className="h-56 sm:h-72 rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 relative shadow-inner cursor-pointer group"
                 title="Click to view full photo"
               >
                 <img
@@ -198,19 +198,19 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({ product,
               <span>Active Composition (Per Serving)</span>
             </h3>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3">
               {product.ingredients.map((ing, idx) => (
-                <div key={idx} className="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col justify-between">
-                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">{ing.name}</span>
-                  <span className="text-xs font-black text-animex-orange-500">{ing.quantity}</span>
+                <div key={idx} className="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col justify-between min-w-0">
+                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 break-words">{ing.name}</span>
+                  <span className="text-xs font-black text-animex-orange-500 mt-0.5">{ing.quantity}</span>
                 </div>
               ))}
             </div>
           </div>
 
           {/* Quick Inquiry Form */}
-          <div className="bg-gradient-to-r from-animex-blue-900 via-slate-900 to-animex-blue-950 p-6 rounded-3xl text-white space-y-4">
-            <div className="flex items-center justify-between">
+          <div className="bg-gradient-to-r from-animex-blue-900 via-slate-900 to-animex-blue-950 p-4 sm:p-6 rounded-2xl sm:rounded-3xl text-white space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h4 className="text-sm font-black font-sans">Request Dealer Quotation / Bulk Pricing</h4>
                 <p className="text-[11px] text-slate-300">Selected Pack Size: <strong>{currentPack}</strong></p>
@@ -220,7 +220,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({ product,
                 href={`https://wa.me/918999323908?text=Hello%20ANIMEX,%20I%20want%20quote%20for%20${encodeURIComponent(product.title)}%20(${encodeURIComponent(currentPack)})`}
                 target="_blank"
                 rel="noreferrer"
-                className="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-md hover:scale-105 transition-all"
+                className="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-md hover:scale-105 transition-all shrink-0"
               >
                 <MessageSquare className="w-4 h-4 fill-current" />
                 <span>Direct WhatsApp Chat</span>
@@ -308,11 +308,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({ product,
               alt={product.title}
               className="max-w-full max-h-[78vh] object-contain rounded-2xl shadow-2xl border border-white/10"
             />
-            <div className="mt-4 flex items-center gap-3 bg-slate-900/90 border border-slate-700/80 px-5 py-2.5 rounded-full text-white text-xs sm:text-sm font-black shadow-2xl backdrop-blur-md">
-              <span className="bg-animex-orange-500 text-white text-[10px] sm:text-xs px-3 py-1 rounded-full uppercase tracking-wider">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-3 bg-slate-900/90 border border-slate-700/80 px-4 sm:px-5 py-2.5 rounded-2xl sm:rounded-full text-white text-xs sm:text-sm font-black shadow-2xl backdrop-blur-md max-w-[92vw] text-center">
+              <span className="bg-animex-orange-500 text-white text-[10px] sm:text-xs px-3 py-1 rounded-full uppercase tracking-wider shrink-0">
                 {product.category}
               </span>
-              <span>{product.title}</span>
+              <span className="break-words">{product.title}</span>
             </div>
           </div>
         </div>
