@@ -25,12 +25,15 @@ import {
   LogOut,
   Sparkles,
   PhoneCall,
-  RefreshCw
+  RefreshCw,
+  Edit3,
+  Save
 } from 'lucide-react';
 
 interface AuthPageProps {
   currentUser: CustomerUser | null;
   onLoginSuccess: (user: CustomerUser) => void;
+  onUpdateProfile?: (user: CustomerUser) => void;
   onLogout: () => void;
   onNavigateHome: () => void;
 }
@@ -57,12 +60,26 @@ const saveStoredUsers = (users: CustomerUser[]) => {
 export const AuthPage: React.FC<AuthPageProps> = ({
   currentUser,
   onLoginSuccess,
+  onUpdateProfile,
   onLogout,
   onNavigateHome
 }) => {
   type AuthMode = 'signin' | 'signup' | 'forgot';
   const [mode, setMode] = useState<AuthMode>('signup');
   const [signInMethod, setSignInMethod] = useState<'password' | 'otp'>('password');
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [editName, setEditName] = useState(currentUser?.fullName || '');
+  const [editDistrict, setEditDistrict] = useState(currentUser?.district || '');
+  const [editRole, setEditRole] = useState<CustomerUser['role']>(currentUser?.role || 'Farmer / Dairy Owner');
+  const [profileSavedMsg, setProfileSavedMsg] = useState('');
+
+  useEffect(() => {
+    if (currentUser) {
+      setEditName(currentUser.fullName);
+      setEditDistrict(currentUser.district);
+      setEditRole(currentUser.role);
+    }
+  }, [currentUser]);
 
   // Common feedback
   const [errorMsg, setErrorMsg] = useState('');
@@ -340,59 +357,165 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     setSuccessMsg('Password reset successfully! You can now Sign In with your new password.');
   };
 
-  // ─── IF ALREADY LOGGED IN: PROFILE SUMMARY VIEW ─────────────────────────
+  // ─── IF ALREADY LOGGED IN: PROFILE SUMMARY & EDIT VIEW ──────────────────
   if (currentUser) {
+    const handleSaveProfile = (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!editName.trim() || editName.trim().length < 3 || !hasMinLetters(editName, 3)) {
+        setProfileSavedMsg('Please enter a valid full name (min 3 letters).');
+        return;
+      }
+      if (!editDistrict.trim() || editDistrict.trim().length < 2 || !hasMinLetters(editDistrict, 2)) {
+        setProfileSavedMsg('Please enter a valid district / city.');
+        return;
+      }
+      const updated: CustomerUser = {
+        ...currentUser,
+        fullName: editName.trim(),
+        district: editDistrict.trim(),
+        role: editRole
+      };
+      const existing = loadStoredUsers();
+      const updatedList = existing.map(u => (u.id === currentUser.id ? updated : u));
+      saveStoredUsers(updatedList);
+      if (onUpdateProfile) onUpdateProfile(updated);
+      setIsEditingProfile(false);
+      setProfileSavedMsg('Profile updated successfully!');
+      setTimeout(() => setProfileSavedMsg(''), 4000);
+    };
+
     return (
-      <div className="max-w-3xl mx-auto px-4 py-12">
-        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-          <div className="bg-gradient-to-r from-animex-blue-900 via-slate-900 to-animex-blue-800 p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-animex-orange-500 to-amber-500 flex items-center justify-center text-white font-black text-2xl shadow-lg">
+      <div className="max-w-3xl mx-auto px-3 sm:px-4 py-6 sm:py-12">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+          <div className="bg-gradient-to-r from-animex-blue-900 via-slate-900 to-animex-blue-800 p-5 sm:p-8 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
+            <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-animex-orange-500 to-amber-500 flex items-center justify-center text-white font-black text-xl sm:text-2xl shadow-lg shrink-0">
                 {currentUser.fullName.charAt(0).toUpperCase()}
               </div>
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-widest bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
+              <div className="min-w-0">
+                <span className="text-[10px] font-black uppercase tracking-widest bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full inline-block">
                   {currentUser.role}
                 </span>
-                <h2 className="text-2xl font-black mt-1">{currentUser.fullName}</h2>
+                <h2 className="text-xl sm:text-2xl font-black mt-1 truncate">{currentUser.fullName}</h2>
                 <p className="text-xs text-slate-300">Member since {currentUser.createdAt}</p>
               </div>
             </div>
 
-            <button
-              onClick={onLogout}
-              className="px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 text-xs font-bold flex items-center gap-2 transition-all"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>Sign Out</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditingProfile(!isEditingProfile);
+                  setProfileSavedMsg('');
+                }}
+                className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition-all"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>{isEditingProfile ? 'Cancel Edit' : 'Edit Profile'}</span>
+              </button>
+
+              <button
+                onClick={onLogout}
+                className="px-3.5 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 text-xs font-bold flex items-center gap-1.5 transition-all"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign Out</span>
+              </button>
+            </div>
           </div>
 
-          <div className="p-8 space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
-                <span className="text-[10px] font-bold uppercase text-slate-400 block">Verified Mobile</span>
-                <span className="font-black text-slate-900 dark:text-white mt-1 block">{currentUser.phone}</span>
+          <div className="p-5 sm:p-8 space-y-6">
+            {profileSavedMsg && (
+              <div className={`p-3.5 rounded-xl border text-xs font-bold flex items-center gap-2 ${
+                profileSavedMsg.includes('successfully')
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500 dark:text-emerald-300'
+                  : 'bg-rose-500/10 border-rose-500/30 text-rose-500 dark:text-rose-300'
+              }`}>
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{profileSavedMsg}</span>
               </div>
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
-                <span className="text-[10px] font-bold uppercase text-slate-400 block">Registered Email</span>
-                <span className="font-black text-slate-900 dark:text-white mt-1 block truncate">{currentUser.email}</span>
+            )}
+
+            {isEditingProfile ? (
+              <form onSubmit={handleSaveProfile} className="space-y-4 text-xs bg-slate-50 dark:bg-slate-800/40 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
+                <h3 className="text-sm font-black text-slate-900 dark:text-white">Update Profile Details</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="font-extrabold text-slate-700 dark:text-slate-300">Full Name *</label>
+                    <input
+                      type="text"
+                      maxLength={60}
+                      value={editName}
+                      onChange={e => setEditName(sanitizeAlphaText(e.target.value))}
+                      className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-extrabold text-slate-700 dark:text-slate-300">Account Type *</label>
+                    <select
+                      value={editRole}
+                      onChange={e => setEditRole(e.target.value as any)}
+                      className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 font-bold"
+                    >
+                      <option value="Farmer / Dairy Owner">Farmer / Dairy Owner</option>
+                      <option value="Veterinary Doctor">Veterinary Doctor</option>
+                      <option value="Medical Store / Dealer">Medical Store / Dealer</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <label className="font-extrabold text-slate-700 dark:text-slate-300">District / City *</label>
+                  <input
+                    type="text"
+                    maxLength={50}
+                    value={editDistrict}
+                    onChange={e => setEditDistrict(sanitizeAlphaText(e.target.value))}
+                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
+                  />
+                </div>
+                <div className="flex flex-wrap justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingProfile(false)}
+                    className="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 rounded-xl bg-animex-orange-500 hover:bg-animex-orange-600 text-white font-black flex items-center gap-1.5 shadow-md"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Save Changes</span>
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 text-xs">
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Verified Mobile</span>
+                  <span className="font-black text-slate-900 dark:text-white mt-1 block">{currentUser.phone}</span>
+                </div>
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Registered Email</span>
+                  <span className="font-black text-slate-900 dark:text-white mt-1 block break-all">{currentUser.email}</span>
+                </div>
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">District / City</span>
+                  <span className="font-black text-slate-900 dark:text-white mt-1 block">{currentUser.district}</span>
+                </div>
               </div>
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
-                <span className="text-[10px] font-bold uppercase text-slate-400 block">District / City</span>
-                <span className="font-black text-slate-900 dark:text-white mt-1 block">{currentUser.district}</span>
-              </div>
-            </div>
+            )}
 
             <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs flex items-center gap-3">
               <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-500" />
-              <span>Your details will now auto-fill automatically whenever you request product pricing or contact our veterinary desk.</span>
+              <span>Your account is verified. Use your profile details anytime for quick WhatsApp inquiries and dealership support.</span>
             </div>
 
             <div className="flex justify-end">
               <button
                 onClick={onNavigateHome}
-                className="px-6 py-3 rounded-xl bg-gradient-to-r from-animex-orange-500 to-amber-600 text-white text-xs font-black flex items-center gap-2 shadow-lg hover:scale-105 transition-all"
+                className="w-full sm:w-auto justify-center px-6 py-3 rounded-xl bg-gradient-to-r from-animex-orange-500 to-amber-600 text-white text-xs font-black flex items-center gap-2 shadow-lg hover:scale-105 transition-all"
               >
                 <span>Browse Veterinary Products</span>
                 <ArrowRight className="w-4 h-4" />

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BrandLogo } from './BrandLogo';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { useLanguage } from '../../context/LanguageContext';
+import { CustomerUser } from '../../types';
 import { 
   PhoneCall, 
   Mail, 
@@ -17,7 +18,8 @@ import {
   Award,
   Stethoscope,
   Sparkles,
-  LogOut
+  LogOut,
+  User
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -25,6 +27,7 @@ interface HeaderProps {
   setActiveTab: (tab: string) => void;
   darkMode: boolean;
   setDarkMode: (val: boolean) => void;
+  currentUser?: CustomerUser | null;
   onOpenSearch?: () => void;
   onLogout?: () => void;
 }
@@ -34,6 +37,7 @@ export const Header: React.FC<HeaderProps> = ({
   setActiveTab,
   darkMode,
   setDarkMode,
+  currentUser,
   onOpenSearch,
   onLogout
 }) => {
@@ -132,7 +136,7 @@ export const Header: React.FC<HeaderProps> = ({
           </nav>
 
           {/* Desktop Quick Actions */}
-          <div className="hidden md:flex items-center gap-3 shrink-0">
+          <div className="hidden md:flex items-center gap-2.5 shrink-0">
             <button
               onClick={() => {
                 setActiveTab('products');
@@ -143,6 +147,27 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <Search className="w-4 h-4" />
             </button>
+
+            {currentUser && (
+              <button
+                onClick={() => setActiveTab('profile')}
+                className={`flex items-center gap-2 pl-1.5 pr-3.5 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                  activeTab === 'profile'
+                    ? 'bg-animex-orange-500 text-white border-animex-orange-500 shadow-md shadow-animex-orange-500/25'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-animex-orange-500'
+                }`}
+                title="View & Edit Profile"
+              >
+                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 ${
+                  activeTab === 'profile'
+                    ? 'bg-white text-animex-orange-600'
+                    : 'bg-gradient-to-tr from-animex-orange-500 to-amber-500 text-white'
+                }`}>
+                  {currentUser.fullName.charAt(0).toUpperCase()}
+                </span>
+                <span className="max-w-[90px] truncate">{currentUser.fullName.split(' ')[0] || 'Profile'}</span>
+              </button>
+            )}
 
             <a
               href="https://wa.me/918999323908?text=Hello%20ANIMEX%20Health%20Care,%20I%20want%20product%20information"
@@ -155,7 +180,7 @@ export const Header: React.FC<HeaderProps> = ({
             </a>
           </div>
 
-          {/* Mobile Quick Search + Menu Toggle */}
+          {/* Mobile Quick Search, Profile & Menu Toggle */}
           <div className="flex items-center gap-2 lg:hidden shrink-0">
             <button
               onClick={() => {
@@ -169,6 +194,30 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <Search className="w-5 h-5" />
             </button>
+
+            {currentUser && (
+              <button
+                onClick={() => {
+                  setActiveTab('profile');
+                  setMobileMenuOpen(false);
+                }}
+                className={`md:hidden p-1.5 rounded-xl border transition-all flex items-center justify-center ${
+                  activeTab === 'profile'
+                    ? 'bg-animex-orange-500 border-animex-orange-500 text-white shadow-md'
+                    : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+                title="My Profile"
+                aria-label="My Profile"
+              >
+                <span className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black ${
+                  activeTab === 'profile'
+                    ? 'bg-white text-animex-orange-600'
+                    : 'bg-gradient-to-tr from-animex-orange-500 to-amber-500 text-white'
+                }`}>
+                  {currentUser.fullName.charAt(0).toUpperCase()}
+                </span>
+              </button>
+            )}
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -184,6 +233,37 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Mobile Drawer Navigation */}
       {mobileMenuOpen && (
         <div className="lg:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 p-4 space-y-3 animate-in slide-in-from-top duration-200 shadow-2xl max-h-[80vh] overflow-y-auto">
+          {currentUser && (
+            <button
+              onClick={() => {
+                setActiveTab('profile');
+                setMobileMenuOpen(false);
+              }}
+              className={`flex items-center justify-between w-full p-3.5 rounded-2xl border transition-all text-left ${
+                activeTab === 'profile'
+                  ? 'bg-animex-orange-500 text-white border-animex-orange-500 shadow-md'
+                  : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white'
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm shrink-0 ${
+                  activeTab === 'profile'
+                    ? 'bg-white text-animex-orange-600'
+                    : 'bg-gradient-to-tr from-animex-orange-500 to-amber-500 text-white'
+                }`}>
+                  {currentUser.fullName.charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-black truncate">{currentUser.fullName}</div>
+                  <div className={`text-[11px] font-semibold truncate ${activeTab === 'profile' ? 'text-orange-100' : 'text-slate-400'}`}>
+                    {currentUser.role} • View Profile
+                  </div>
+                </div>
+              </div>
+              <User className="w-4 h-4 shrink-0" />
+            </button>
+          )}
+
           {navLinks.map((link) => {
             const Icon = link.icon;
             const isActive = activeTab === link.id;

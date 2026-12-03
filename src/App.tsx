@@ -18,7 +18,7 @@ import { ArrowLeft } from 'lucide-react';
 export const App: React.FC = () => {
   const [activeTab, setActiveTabState] = useState<string>(() => {
     const hash = window.location.hash.replace('#/', '').trim();
-    const valid = ['home', 'products', 'disease-solutions', 'dealer-locator', 'blogs', 'contact'];
+    const valid = ['home', 'products', 'disease-solutions', 'dealer-locator', 'blogs', 'contact', 'profile'];
     return valid.includes(hash) ? hash : 'home';
   });
   const [tabHistory, setTabHistory] = useState<string[]>([]);
@@ -223,6 +223,13 @@ export const App: React.FC = () => {
     } catch (e) {}
   };
 
+  const handleUpdateProfile = (updatedUser: CustomerUser) => {
+    setCurrentUser(updatedUser);
+    try {
+      localStorage.setItem('animex_current_user', JSON.stringify(updatedUser));
+    } catch (e) {}
+  };
+
   if (!currentUser) {
     return (
       <LanguageProvider>
@@ -248,6 +255,7 @@ export const App: React.FC = () => {
           setActiveTab={setActiveTab}
           darkMode={darkMode}
           setDarkMode={setDarkMode}
+          currentUser={currentUser}
           onLogout={handleUserLogout}
         />
 
@@ -343,6 +351,16 @@ export const App: React.FC = () => {
             <ContactPage
               faqs={FAQS as any}
               onSubmitEnquiry={handleSubmitEnquiry}
+            />
+          )}
+
+          {activeTab === 'profile' && (
+            <AuthPage
+              currentUser={currentUser}
+              onLoginSuccess={handleLoginSuccess}
+              onUpdateProfile={handleUpdateProfile}
+              onLogout={handleUserLogout}
+              onNavigateHome={() => setActiveTab('home')}
             />
           )}
         </main>
