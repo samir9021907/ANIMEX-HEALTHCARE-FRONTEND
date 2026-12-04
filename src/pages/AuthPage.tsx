@@ -111,6 +111,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [newPwd, setNewPwd] = useState('');
   const [confirmPwd, setConfirmPwd] = useState('');
   const [showChangePwd, setShowChangePwd] = useState(false);
+  const [showChangeConfirmPwd, setShowChangeConfirmPwd] = useState(false);
 
   useEffect(() => {
     setProfileTab(initialProfileTab);
@@ -149,6 +150,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [signupPassword, setSignupPassword] = useState('');
   const [signupConfirmPwd, setSignupConfirmPwd] = useState('');
   const [showSignupPwd, setShowSignupPwd] = useState(false);
+  const [showSignupConfirmPwd, setShowSignupConfirmPwd] = useState(false);
   const [signupOtpStep, setSignupOtpStep] = useState(false);
   const [signupAvatarUrl, setSignupAvatarUrl] = useState('');
 
@@ -158,6 +160,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [forgotNewPwd, setForgotNewPwd] = useState('');
   const [forgotConfirmPwd, setForgotConfirmPwd] = useState('');
   const [showForgotPwd, setShowForgotPwd] = useState(false);
+  const [showForgotConfirmPwd, setShowForgotConfirmPwd] = useState(false);
 
   // Countdown timer for Resend OTP
   useEffect(() => {
@@ -900,13 +903,22 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
                   <div className="space-y-1">
                     <label className="font-extrabold text-slate-700 dark:text-slate-300">Confirm New Password *</label>
-                    <input
-                      type={showChangePwd ? 'text' : 'password'}
-                      value={confirmPwd}
-                      onChange={e => setConfirmPwd(e.target.value)}
-                      placeholder="Re-enter new password"
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
-                    />
+                    <div className="relative">
+                      <input
+                        type={showChangeConfirmPwd ? 'text' : 'password'}
+                        value={confirmPwd}
+                        onChange={e => setConfirmPwd(e.target.value)}
+                        placeholder="Re-enter new password"
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowChangeConfirmPwd(!showChangeConfirmPwd)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                      >
+                        {showChangeConfirmPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
                   </div>
 
                   <button
@@ -1566,16 +1578,25 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
                   <div className="space-y-1">
                     <label className="font-extrabold text-slate-700 dark:text-slate-300">Confirm Password *</label>
-                    <input
-                      type={showSignupPwd ? 'text' : 'password'}
-                      value={signupConfirmPwd}
-                      onChange={e => {
-                        setSignupConfirmPwd(e.target.value);
-                        resetMessages();
-                      }}
-                      placeholder="Confirm Password"
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
-                    />
+                    <div className="relative">
+                      <input
+                        type={showSignupConfirmPwd ? 'text' : 'password'}
+                        value={signupConfirmPwd}
+                        onChange={e => {
+                          setSignupConfirmPwd(e.target.value);
+                          resetMessages();
+                        }}
+                        placeholder="Confirm Password"
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 pr-9"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowSignupConfirmPwd(!showSignupConfirmPwd)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                      >
+                        {showSignupConfirmPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -1658,13 +1679,22 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
                 <div className="space-y-1">
                   <label className="font-extrabold text-slate-700 dark:text-slate-300">Confirm New Password *</label>
-                  <input
-                    type={showForgotPwd ? 'text' : 'password'}
-                    value={forgotConfirmPwd}
-                    onChange={e => setForgotConfirmPwd(e.target.value)}
-                    placeholder="Re-enter new password"
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showForgotConfirmPwd ? 'text' : 'password'}
+                      value={forgotConfirmPwd}
+                      onChange={e => setForgotConfirmPwd(e.target.value)}
+                      placeholder="Re-enter new password"
+                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white pr-10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowForgotConfirmPwd(!showForgotConfirmPwd)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                    >
+                      {showForgotConfirmPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
                 </div>
 
                 <button
