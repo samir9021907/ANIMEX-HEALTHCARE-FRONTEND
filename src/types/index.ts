@@ -110,4 +110,5 @@ export interface CustomerUser {
   role: 'Farmer / Dairy Owner' | 'Veterinary Doctor' | 'Medical Store / Dealer';
   password: string;
   createdAt: string;
+  avatarUrl?: string;
 }

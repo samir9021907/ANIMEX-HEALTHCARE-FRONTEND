@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { BrandLogo } from './BrandLogo';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { UserAvatar } from './UserAvatar';
 import { useLanguage } from '../../context/LanguageContext';
 import { CustomerUser } from '../../types';
 import { 
@@ -202,13 +203,16 @@ export const Header: React.FC<HeaderProps> = ({
                   title={`${currentUser.fullName} - Account & Profile`}
                 >
                   <span className="relative shrink-0">
-                    <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black ${
-                      activeTab === 'profile' || profileMenuOpen
-                        ? 'bg-white text-animex-orange-600'
-                        : 'bg-gradient-to-tr from-animex-orange-500 to-amber-500 text-white'
-                    }`}>
-                      {currentUser.fullName.charAt(0).toUpperCase()}
-                    </span>
+                    <UserAvatar
+                      user={currentUser}
+                      className="w-6 h-6 rounded-full"
+                      textClassName="text-[11px] font-black"
+                      fallbackClassName={
+                        activeTab === 'profile' || profileMenuOpen
+                          ? 'bg-white text-animex-orange-600'
+                          : 'bg-gradient-to-tr from-animex-orange-500 to-amber-500 text-white'
+                      }
+                    />
                     <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-white dark:ring-slate-900" />
                   </span>
                   <span className="max-w-[85px] truncate">Hi, {currentUser.fullName.split(' ')[0] || 'Profile'}</span>
@@ -219,9 +223,11 @@ export const Header: React.FC<HeaderProps> = ({
                   <div className="absolute right-0 mt-2.5 w-72 rounded-3xl bg-white dark:bg-slate-900 shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
                     {/* User Identity Header */}
                     <div className="p-4 bg-gradient-to-r from-animex-blue-900 via-slate-900 to-animex-blue-950 text-white flex items-center gap-3">
-                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-animex-orange-500 to-amber-500 flex items-center justify-center font-black text-lg shadow-lg shrink-0">
-                        {currentUser.fullName.charAt(0).toUpperCase()}
-                      </div>
+                      <UserAvatar
+                        user={currentUser}
+                        className="w-11 h-11 rounded-2xl shadow-lg"
+                        textClassName="text-lg font-black"
+                      />
                       <div className="min-w-0 flex-1">
                         <div className="text-xs font-black truncate">{currentUser.fullName}</div>
                         <div className="text-[10px] text-amber-300 font-bold truncate">{currentUser.role}</div>
@@ -346,13 +352,16 @@ export const Header: React.FC<HeaderProps> = ({
                 title="My Profile"
                 aria-label="My Profile"
               >
-                <span className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black ${
-                  activeTab === 'profile'
-                    ? 'bg-white text-animex-orange-600'
-                    : 'bg-gradient-to-tr from-animex-orange-500 to-amber-500 text-white'
-                }`}>
-                  {currentUser.fullName.charAt(0).toUpperCase()}
-                </span>
+                <UserAvatar
+                  user={currentUser}
+                  className="w-7 h-7 rounded-lg"
+                  textClassName="text-xs font-black"
+                  fallbackClassName={
+                    activeTab === 'profile'
+                      ? 'bg-white text-animex-orange-600'
+                      : 'bg-gradient-to-tr from-animex-orange-500 to-amber-500 text-white'
+                  }
+                />
               </button>
             )}
 
@@ -383,13 +392,16 @@ export const Header: React.FC<HeaderProps> = ({
               }`}
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm shrink-0 ${
-                  activeTab === 'profile'
-                    ? 'bg-white text-animex-orange-600'
-                    : 'bg-gradient-to-tr from-animex-orange-500 to-amber-500 text-white'
-                }`}>
-                  {currentUser.fullName.charAt(0).toUpperCase()}
-                </div>
+                <UserAvatar
+                  user={currentUser}
+                  className="w-10 h-10 rounded-xl"
+                  textClassName="font-black text-sm"
+                  fallbackClassName={
+                    activeTab === 'profile'
+                      ? 'bg-white text-animex-orange-600'
+                      : 'bg-gradient-to-tr from-animex-orange-500 to-amber-500 text-white'
+                  }
+                />
                 <div className="min-w-0">
                   <div className="text-sm font-black truncate">{currentUser.fullName}</div>
                   <div className={`text-[11px] font-semibold truncate ${activeTab === 'profile' ? 'text-orange-100' : 'text-slate-400'}`}>

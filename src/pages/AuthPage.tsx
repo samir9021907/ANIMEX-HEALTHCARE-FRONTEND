@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CustomerUser, Product } from '../types';
 import { BrandLogo } from '../components/ui/BrandLogo';
+import { UserAvatar, compressProfileImage } from '../components/ui/UserAvatar';
 import {
   sanitizeAlphaText,
   sanitizePhoneDigits,
@@ -33,7 +34,8 @@ import {
   MessageSquare,
   ChevronRight,
   Trash2,
-  Calendar
+  Calendar,
+  Camera
 } from 'lucide-react';
 
 interface AuthPageProps {
@@ -139,6 +141,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [signupConfirmPwd, setSignupConfirmPwd] = useState('');
   const [showSignupPwd, setShowSignupPwd] = useState(false);
   const [signupOtpStep, setSignupOtpStep] = useState(false);
+  const [signupAvatarUrl, setSignupAvatarUrl] = useState('');
 
   // Forgot Password
   const [forgotPhone, setForgotPhone] = useState('');
@@ -324,6 +327,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       role: signupRole,
       password: signupPassword,
       createdAt: new Date().toISOString().split('T')[0],
+      avatarUrl: signupAvatarUrl || undefined,
     };
 
     const existing = loadStoredUsers();
@@ -452,6 +456,33 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       } catch (e) {}
     };
 
+    const handleProfilePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const compressed = await compressProfileImage(file, 256);
+        const updated: CustomerUser = { ...currentUser, avatarUrl: compressed };
+        const existing = loadStoredUsers();
+        const updatedList = existing.map(u => (u.id === currentUser.id ? updated : u));
+        saveStoredUsers(updatedList);
+        if (onUpdateProfile) onUpdateProfile(updated);
+        setProfileSavedMsg('Profile photo updated successfully!');
+        setTimeout(() => setProfileSavedMsg(''), 4000);
+      } catch (err) {
+        setProfileSavedMsg('Could not read selected photo. Please try another image.');
+      }
+    };
+
+    const handleRemoveProfilePhoto = () => {
+      const updated: CustomerUser = { ...currentUser, avatarUrl: undefined };
+      const existing = loadStoredUsers();
+      const updatedList = existing.map(u => (u.id === currentUser.id ? updated : u));
+      saveStoredUsers(updatedList);
+      if (onUpdateProfile) onUpdateProfile(updated);
+      setProfileSavedMsg('Profile photo reset to default.');
+      setTimeout(() => setProfileSavedMsg(''), 4000);
+    };
+
     const accountTabs: { id: 'overview' | 'favorites' | 'security' | 'support'; label: string; icon: any; badge?: number }[] = [
       { id: 'overview', label: 'My Profile', icon: User },
       { id: 'favorites', label: 'Saved Favorites', icon: Heart, badge: savedProducts.length },
@@ -468,11 +499,24 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
               <div className="bg-gradient-to-br from-animex-blue-900 via-slate-900 to-[#1D1008] p-5 sm:p-6 text-white">
                 <div className="flex items-center gap-4">
-                  <div className="relative shrink-0">
-                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-animex-orange-500 to-amber-500 flex items-center justify-center text-white font-black text-2xl shadow-lg">
-                      {currentUser.fullName.charAt(0).toUpperCase()}
-                    </div>
-                    <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-400 border-2 border-slate-900" title="Verified Active" />
+                  <div className="relative shrink-0 group">
+                    <UserAvatar
+                      user={currentUser}
+                      className="w-16 h-16 rounded-2xl shadow-lg border-2 border-white/15"
+                      textClassName="text-2xl font-black"
+                    />
+                    <label
+                      title="Upload or change profile photo"
+                      className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-xl bg-animex-orange-500 hover:bg-animex-orange-600 text-white border-2 border-slate-900 flex items-center justify-center cursor-pointer shadow-md transition-transform hover:scale-110"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleProfilePhotoUpload}
+                        className="hidden"
+                      />
+                    </label>
                   </div>
                   <div className="min-w-0 flex-1">
                     <span className="text-[10px] font-black uppercase tracking-widest bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full inline-block">
@@ -480,6 +524,26 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     </span>
                     <h2 className="text-lg sm:text-xl font-black mt-1 truncate">{currentUser.fullName}</h2>
                     <p className="text-[11px] text-slate-300 truncate">{currentUser.phone}</p>
+                    <div className="flex items-center gap-3 mt-1">
+                      <label className="text-[10px] font-bold text-amber-300 hover:text-amber-200 cursor-pointer underline">
+                        {currentUser.avatarUrl ? 'Change Photo' : 'Add Profile Photo'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleProfilePhotoUpload}
+                          className="hidden"
+                        />
+                      </label>
+                      {currentUser.avatarUrl && (
+                        <button
+                          type="button"
+                          onClick={handleRemoveProfilePhoto}
+                          className="text-[10px] font-bold text-rose-300 hover:text-rose-200"
+                        >
+                          Reset Default
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -1306,6 +1370,52 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               </form>
             ) : (
               <form onSubmit={handleStartSignUp} noValidate autoComplete="off" className="space-y-3.5 text-xs">
+                {/* Optional Profile Photo Picker (Defaults cleanly if skipped or synced via email avatar) */}
+                <div className="flex items-center gap-3.5 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+                  <UserAvatar
+                    user={{ fullName: signupName || 'A', email: signupEmail, avatarUrl: signupAvatarUrl || undefined }}
+                    className="w-12 h-12 rounded-2xl shadow-md"
+                    textClassName="text-base font-black"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-extrabold text-slate-800 dark:text-slate-200 text-xs">
+                      Profile Photo <span className="text-[10px] font-semibold text-slate-400">(Optional)</span>
+                    </div>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                      Upload photo now, or keep default / email avatar
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <label className="px-3 py-1.5 rounded-xl bg-animex-blue-600/15 hover:bg-animex-blue-600 text-animex-blue-600 dark:text-sky-400 hover:text-white border border-animex-blue-500/30 font-bold cursor-pointer flex items-center gap-1.5 transition-all">
+                      <Camera className="w-3.5 h-3.5" />
+                      <span>{signupAvatarUrl ? 'Change' : 'Upload'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={async e => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            const compressed = await compressProfileImage(file, 256);
+                            setSignupAvatarUrl(compressed);
+                          } catch (err) {}
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                    {signupAvatarUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setSignupAvatarUrl('')}
+                        className="px-2 py-1.5 rounded-xl bg-rose-500/15 text-rose-500 font-bold"
+                        title="Remove photo"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div className="space-y-1">
                     <label className="font-extrabold text-slate-700 dark:text-slate-300">Full Name * (Letters Only)</label>
