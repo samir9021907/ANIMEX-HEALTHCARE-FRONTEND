@@ -21,15 +21,23 @@ import {
   PhoneCall,
   ZoomIn,
   ArrowLeft,
-  AlertCircle
+  AlertCircle,
+  Heart
 } from 'lucide-react';
 
 interface ProductDetailModalProps {
   product: Product | null;
   onClose: () => void;
+  isWishlisted?: boolean;
+  onToggleWishlist?: (product: Product) => void;
 }
 
-export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({ product, onClose }) => {
+export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
+  product,
+  onClose,
+  isWishlisted = false,
+  onToggleWishlist
+}) => {
   const [selectedPack, setSelectedPack] = useState<string>('');
   const [inquiryName, setInquiryName] = useState('');
   const [inquiryPhone, setInquiryPhone] = useState('');
@@ -84,13 +92,30 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({ product,
             {product.category} Specifications & Direct Quote
           </span>
 
-          <button
-            onClick={onClose}
-            className="p-2 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors"
-            title="Close Modal"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {onToggleWishlist && (
+              <button
+                type="button"
+                onClick={() => onToggleWishlist(product)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                  isWishlisted
+                    ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
+                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-rose-400 hover:text-rose-500'
+                }`}
+                title={isWishlisted ? 'Saved in Favorites' : 'Save to Favorites'}
+              >
+                <Heart className={`w-3.5 h-3.5 ${isWishlisted ? 'fill-white text-white' : ''}`} />
+                <span>{isWishlisted ? 'Saved' : 'Save'}</span>
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="p-2 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors"
+              title="Close Modal"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <div className="overflow-y-auto p-4 sm:p-6 md:p-8 space-y-6 sm:space-y-8">

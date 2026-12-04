@@ -30,6 +30,8 @@ interface ProductsPageProps {
   selectedDisease: string;
   setSelectedDisease: (disease: string) => void;
   onOpenProductModal: (product: Product) => void;
+  wishlist: string[];
+  onToggleWishlist: (product: Product) => boolean;
 }
 
 export const ProductsPage: React.FC<ProductsPageProps> = ({
@@ -42,19 +44,14 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
   setSelectedAnimal,
   selectedDisease,
   setSelectedDisease,
-  onOpenProductModal
+  onOpenProductModal,
+  wishlist,
+  onToggleWishlist
 }) => {
   const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [sortBy, setSortBy] = useState<'newest' | 'featured' | 'title' | 'bestseller'>('newest');
-  const [wishlist, setWishlist] = useState<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('animex_wishlist_items') || '[]');
-    } catch (e) {
-      return [];
-    }
-  });
   const [downloadingPdf, setDownloadingPdf] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showOnlyWishlist, setShowOnlyWishlist] = useState<boolean>(false);
@@ -112,19 +109,12 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
   }, [products, searchQuery, selectedAnimal, selectedCategory, selectedDisease, sortBy, showOnlyWishlist, wishlist]);
 
   const toggleWishlist = (product: Product) => {
-    let updated: string[];
-    if (wishlist.includes(product.id)) {
-      updated = wishlist.filter(i => i !== product.id);
-      setWishlist(updated);
-      setToastMessage(`Removed "${product.title}" from Saved Favorites.`);
-    } else {
-      updated = [...wishlist, product.id];
-      setWishlist(updated);
+    const added = onToggleWishlist(product);
+    if (added) {
       setToastMessage(`❤️ Added "${product.title}" to Saved Favorites!`);
+    } else {
+      setToastMessage(`Removed "${product.title}" from Saved Favorites.`);
     }
-    try {
-      localStorage.setItem('animex_wishlist_items', JSON.stringify(updated));
-    } catch (e) {}
     setTimeout(() => setToastMessage(null), 3500);
   };
 
@@ -645,6 +635,17 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 w-full md:w-auto shrink-0 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-slate-800 justify-stretch sm:justify-end">
+                    <button
+                      onClick={() => toggleWishlist(product)}
+                      className={`p-2.5 rounded-xl border transition-all ${
+                        wishlist.includes(product.id)
+                          ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:text-rose-500'
+                      }`}
+                      title={wishlist.includes(product.id) ? 'Saved in Favorites' : 'Save to Favorites'}
+                    >
+                      <Heart className={`w-4 h-4 ${wishlist.includes(product.id) ? 'fill-white text-white' : ''}`} />
+                    </button>
                     <button
                       onClick={() => onOpenProductModal(product)}
                       className="flex-1 sm:flex-initial bg-animex-blue-600 hover:bg-animex-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors text-center"

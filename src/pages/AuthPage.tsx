@@ -48,6 +48,8 @@ interface AuthPageProps {
   products?: Product[];
   onOpenProductModal?: (product: Product) => void;
   initialProfileTab?: 'overview' | 'favorites' | 'security' | 'support';
+  wishlistIds?: string[];
+  onToggleWishlist?: (product: Product) => boolean;
 }
 
 const USERS_STORAGE_KEY = 'animex_customer_accounts';
@@ -90,7 +92,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   onNavigateTab,
   products = [],
   onOpenProductModal,
-  initialProfileTab = 'overview'
+  initialProfileTab = 'overview',
+  wishlistIds = [],
+  onToggleWishlist
 }) => {
   type AuthMode = 'signin' | 'signup' | 'forgot';
   type ProfileSubTab = 'overview' | 'favorites' | 'security' | 'support';
@@ -102,14 +106,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [editDistrict, setEditDistrict] = useState(currentUser?.district || '');
   const [editRole, setEditRole] = useState<CustomerUser['role']>(currentUser?.role || 'Farmer / Dairy Owner');
   const [profileSavedMsg, setProfileSavedMsg] = useState('');
-  const [wishlistIds, setWishlistIds] = useState<string[]>(() => {
-    try {
-      const parsed = JSON.parse(localStorage.getItem('animex_wishlist_items') || '[]');
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      return [];
-    }
-  });
   const [oldPwd, setOldPwd] = useState('');
   const [newPwd, setNewPwd] = useState('');
   const [confirmPwd, setConfirmPwd] = useState('');
@@ -461,11 +457,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     };
 
     const handleRemoveFavorite = (productId: string) => {
-      const next = wishlistIds.filter(id => id !== productId);
-      setWishlistIds(next);
-      try {
-        localStorage.setItem('animex_wishlist_items', JSON.stringify(next));
-      } catch (e) {}
+      const targetProd = products.find(p => p.id === productId);
+      if (targetProd && onToggleWishlist) {
+        onToggleWishlist(targetProd);
+      }
     };
 
     const handleProfilePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

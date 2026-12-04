@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Header } from './components/ui/Header';
 import { Footer } from './components/ui/Footer';
 import { HomePage } from './pages/HomePage';
@@ -53,6 +53,31 @@ export const App: React.FC = () => {
   const [selectedAnimal, setSelectedAnimal] = useState<string>('ALL');
   const [selectedDisease, setSelectedDisease] = useState<string>('ALL');
   const [profileSection, setProfileSection] = useState<'overview' | 'favorites' | 'security' | 'support'>('overview');
+  const [wishlistIds, setWishlistIds] = useState<string[]>(() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem('animex_wishlist_items') || '[]');
+      return Array.isArray(parsed) ? Array.from(new Set(parsed.filter((id): id is string => typeof id === 'string'))) : [];
+    } catch (e) {
+      return [];
+    }
+  });
+
+  // Always match against currently loaded products so every page shows identical counts
+  const validWishlistIds = useMemo(() => {
+    return wishlistIds.filter(id => productsList.some(p => p.id === id));
+  }, [wishlistIds, productsList]);
+
+  const toggleWishlist = (product: Product): boolean => {
+    const exists = validWishlistIds.includes(product.id);
+    const updated = exists
+      ? validWishlistIds.filter(id => id !== product.id)
+      : [product.id, ...validWishlistIds];
+    setWishlistIds(updated);
+    try {
+      localStorage.setItem('animex_wishlist_items', JSON.stringify(updated));
+    } catch (e) {}
+    return !exists;
+  };
   
   // Modal States & Scroll Preservation
   const [activeModalProduct, setActiveModalProduct] = useState<Product | null>(null);
@@ -261,6 +286,7 @@ export const App: React.FC = () => {
           darkMode={darkMode}
           setDarkMode={setDarkMode}
           currentUser={currentUser}
+          wishlistCount={validWishlistIds.length}
           onSelectProfileSection={(sec) => {
             setProfileSection(sec);
             setActiveTab('profile');
@@ -329,6 +355,8 @@ export const App: React.FC = () => {
               selectedDisease={selectedDisease}
               setSelectedDisease={setSelectedDisease}
               onOpenProductModal={(p) => openProductModal(p)}
+              wishlist={validWishlistIds}
+              onToggleWishlist={toggleWishlist}
             />
           )}
 
@@ -374,6 +402,8 @@ export const App: React.FC = () => {
               products={productsList}
               onOpenProductModal={(p) => openProductModal(p)}
               initialProfileTab={profileSection}
+              wishlistIds={validWishlistIds}
+              onToggleWishlist={toggleWishlist}
             />
           )}
         </main>
@@ -382,6 +412,8 @@ export const App: React.FC = () => {
         <ProductDetailModal
           product={activeModalProduct}
           onClose={closeProductModal}
+          isWishlisted={activeModalProduct ? validWishlistIds.includes(activeModalProduct.id) : false}
+          onToggleWishlist={toggleWishlist}
         />
 
         {/* Corporate Brand Footer */}

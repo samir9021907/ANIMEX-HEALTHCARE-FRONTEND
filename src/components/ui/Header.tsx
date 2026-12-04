@@ -33,6 +33,7 @@ interface HeaderProps {
   darkMode: boolean;
   setDarkMode: (val: boolean) => void;
   currentUser?: CustomerUser | null;
+  wishlistCount?: number;
   onSelectProfileSection?: (section: 'overview' | 'favorites' | 'security' | 'support') => void;
   onOpenSearch?: () => void;
   onLogout?: () => void;
@@ -44,29 +45,15 @@ export const Header: React.FC<HeaderProps> = ({
   darkMode,
   setDarkMode,
   currentUser,
+  wishlistCount = 0,
   onSelectProfileSection,
   onOpenSearch,
   onLogout
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [wishlistCount, setWishlistCount] = useState(0);
   const profileDropdownRef = useRef<HTMLDivElement>(null);
   const { t } = useLanguage();
-
-  useEffect(() => {
-    const readWishlist = () => {
-      try {
-        const items = JSON.parse(localStorage.getItem('animex_wishlist_items') || '[]');
-        setWishlistCount(Array.isArray(items) ? items.length : 0);
-      } catch (e) {
-        setWishlistCount(0);
-      }
-    };
-    readWishlist();
-    window.addEventListener('storage', readWishlist);
-    return () => window.removeEventListener('storage', readWishlist);
-  }, [activeTab, profileMenuOpen]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
