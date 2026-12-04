@@ -16,12 +16,13 @@ import { fetchProducts, fetchDealers, submitEnquiry, registerDealer } from './se
 import { ArrowLeft } from 'lucide-react';
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTabState] = useState<string>(() => {
-    const hash = window.location.hash.replace('#/', '').trim();
-    const valid = ['home', 'products', 'disease-solutions', 'dealer-locator', 'blogs', 'contact', 'profile'];
-    return valid.includes(hash) ? hash : 'home';
-  });
+  const [activeTab, setActiveTabState] = useState<string>('home');
   const [tabHistory, setTabHistory] = useState<string[]>([]);
+
+  // On initial load / browser refresh, always reset URL hash back to Home
+  useEffect(() => {
+    window.history.replaceState({ tab: 'home' }, '', '#/home');
+  }, []);
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('animex_theme');
@@ -219,6 +220,9 @@ export const App: React.FC = () => {
 
   const handleUserLogout = () => {
     setCurrentUser(null);
+    setActiveTabState('home');
+    setTabHistory([]);
+    window.history.replaceState({ tab: 'home' }, '', '#/home');
     try {
       localStorage.removeItem('animex_current_user');
     } catch (e) {}
