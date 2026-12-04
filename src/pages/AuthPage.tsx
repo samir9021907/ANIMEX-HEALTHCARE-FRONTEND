@@ -150,6 +150,36 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [forgotConfirmPwd, setForgotConfirmPwd] = useState('');
   const [showForgotPwd, setShowForgotPwd] = useState(false);
 
+  // Brand Showcase Carousel on Login Left Panel
+  const [brandSlide, setBrandSlide] = useState(0);
+  const brandShowcase = [
+    {
+      title: 'CALCIMEX-GOLD',
+      tag: 'Liquid Calcium • Vitamin D3 & B12',
+      image: '/images/calcimex-gold.jpg',
+      benefit: 'Higher milk yield & strong lactation support'
+    },
+    {
+      title: 'MILKYMEX-DS™',
+      tag: 'Chelated Mineral & Shatavari Mix',
+      image: '/images/milkymex-ds.jpg',
+      benefit: 'Boosts milk FAT, SNF & dairy immunity'
+    },
+    {
+      title: 'ANIMEX LIV',
+      tag: 'Herbal Liver & Digestion Tonic',
+      image: '/images/animex-liv.jpg',
+      benefit: '100% herbal toxin detox & appetite booster'
+    }
+  ];
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setBrandSlide(prev => (prev + 1) % 3);
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   // Countdown timer for Resend OTP
   useEffect(() => {
     if (otpTimer <= 0) return;
@@ -991,62 +1021,131 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       <div className="w-full max-w-5xl mx-auto relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 rounded-2xl sm:rounded-3xl overflow-hidden shadow-[0_28px_70px_-15px_rgba(2,6,23,0.75)] transition-all duration-500 border border-slate-200/80 dark:border-slate-700/70 bg-white dark:bg-[#0D172B]">
 
-        {/* LEFT BRAND PANEL (PREMIUM ROYAL NAVY-SLATE MESH WITH ANIMEX ACCENTS) */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-[#071C3B] via-[#0B3063] to-[#081A38] text-white p-5 sm:p-8 flex flex-col justify-between relative overflow-hidden lg:border-r lg:border-white/10">
-          {/* Top Accent Gradient Bar */}
-          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-sky-400 via-animex-orange-500 to-amber-400" />
+        {/* LEFT BRAND PANEL (UNIQUE ANIMEX VETERINARY SHOWCASE & GLASS TELEMETRY) */}
+        <div className="lg:col-span-5 bg-[radial-gradient(circle_at_top_left,_#124A86_0%,_#092144_48%,_#051126_100%)] text-white p-5 sm:p-7 flex flex-col justify-between relative overflow-hidden lg:border-r lg:border-white/10">
+          {/* Top Signature Gradient Accent */}
+          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-sky-400 via-animex-orange-500 to-emerald-400" />
           {/* Subtle Dot Grid Pattern */}
           <div
-            className="absolute inset-0 opacity-25 pointer-events-none"
+            className="absolute inset-0 opacity-20 pointer-events-none"
             style={{
               backgroundImage: 'radial-gradient(rgba(255,255,255,0.22) 1px, transparent 1px)',
               backgroundSize: '20px 20px'
             }}
           />
-          {/* Balanced Ambient Mesh Orbs (Zero muddy middle overlap) */}
-          <div className="absolute -top-16 -left-16 w-64 h-64 bg-sky-400/20 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-20 -right-16 w-64 h-64 bg-animex-orange-500/25 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -top-20 -left-20 w-72 h-72 bg-sky-400/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-24 -right-20 w-72 h-72 bg-animex-orange-500/25 rounded-full blur-3xl pointer-events-none" />
 
-          <div className="relative z-10 space-y-4 sm:space-y-6">
-            <BrandLogo size="md" className="text-white" />
+          <div className="relative z-10 space-y-4 sm:space-y-5">
+            <div className="flex items-center justify-between gap-2">
+              <BrandLogo size="md" className="text-white" />
+              <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 shrink-0">
+                ISO & GMP
+              </span>
+            </div>
 
             <div>
               <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-orange-500/15 text-amber-300 border border-orange-400/35 backdrop-blur-md">
                 <Sparkles className="w-3 h-3 text-amber-300" />
-                <span>Farmer & Dealer Account</span>
+                <span>Farmer & Dealer Portal</span>
               </span>
-              <h1 className="text-xl sm:text-3xl font-black mt-3 leading-tight text-white tracking-tight">
+              <h1 className="text-xl sm:text-2xl xl:text-3xl font-black mt-2.5 leading-tight text-white tracking-tight">
                 Welcome to{' '}
                 <span className="bg-gradient-to-r from-white via-sky-200 to-amber-300 bg-clip-text text-transparent">
                   ANIMEX Animal Health Care
                 </span>
               </h1>
-              <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                Create your free account or sign in with Mobile OTP for quick veterinary quotations, dealer updates, and livestock care support.
+              <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                India&apos;s trusted livestock nutrition &amp; veterinary formulations platform.
               </p>
             </div>
 
-            <div className="hidden sm:block space-y-2.5 pt-2 text-xs text-slate-100">
-              <div className="flex items-center gap-3 p-2.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Quick Mobile OTP & Password Sign In</span>
+            {/* Overlapping Livestock Species Cluster */}
+            <div className="flex items-center gap-3 pt-1">
+              <div className="flex -space-x-2.5 shrink-0">
+                {[
+                  { src: '/images/animals/cow.png', alt: 'Cow' },
+                  { src: '/images/animals/buffalo.png', alt: 'Buffalo' },
+                  { src: '/images/animals/goat.png', alt: 'Goat' },
+                  { src: '/images/animals/poultry.png', alt: 'Poultry' }
+                ].map((an) => (
+                  <img
+                    key={an.alt}
+                    src={an.src}
+                    alt={an.alt}
+                    className="w-8 h-8 rounded-full object-cover border-2 border-[#092144] bg-slate-800 shadow-md"
+                  />
+                ))}
               </div>
-              <div className="flex items-center gap-3 p-2.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Auto-fill contact details for WhatsApp quotes</span>
+              <div className="text-[11px] leading-tight">
+                <span className="font-black text-white block">10,000+ Farmers &amp; Clinics</span>
+                <span className="text-sky-300 font-semibold">Cattle • Buffalo • Goat • Poultry</span>
               </div>
-              <div className="flex items-center gap-3 p-2.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Save favorite supplements & mineral mixes</span>
+            </div>
+
+            {/* Interactive Flagship Product Spotlight Card */}
+            <div className="hidden sm:block rounded-2xl bg-white/[0.06] border border-white/15 backdrop-blur-md p-3.5 shadow-xl space-y-3 transition-all">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>Flagship Formulation</span>
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {brandShowcase.map((item, idx) => (
+                    <button
+                      key={item.title}
+                      type="button"
+                      onClick={() => setBrandSlide(idx)}
+                      aria-label={`Preview ${item.title}`}
+                      className={`h-1.5 rounded-full transition-all ${
+                        brandSlide === idx ? 'w-5 bg-animex-orange-500' : 'w-1.5 bg-white/30 hover:bg-white/60'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <img
+                  src={brandShowcase[brandSlide].image}
+                  alt={brandShowcase[brandSlide].title}
+                  className="w-14 h-14 rounded-xl object-cover border border-white/20 bg-white shrink-0 shadow-md"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[10px] font-bold text-sky-300 truncate">{brandShowcase[brandSlide].tag}</div>
+                  <div className="text-sm font-black text-white truncate">{brandShowcase[brandSlide].title}</div>
+                  <div className="text-[11px] text-emerald-300 font-medium line-clamp-1 mt-0.5">
+                    {brandShowcase[brandSlide].benefit}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Trust Stats Strip */}
+            <div className="hidden sm:grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-white/[0.05] border border-white/10 py-2 px-1">
+                <span className="text-sm font-black text-amber-300 block leading-none">50+</span>
+                <span className="text-[10px] text-slate-300 mt-1 block">Products</span>
+              </div>
+              <div className="rounded-xl bg-white/[0.05] border border-white/10 py-2 px-1">
+                <span className="text-sm font-black text-sky-300 block leading-none">1,000+</span>
+                <span className="text-[10px] text-slate-300 mt-1 block">Dealers</span>
+              </div>
+              <div className="rounded-xl bg-white/[0.05] border border-white/10 py-2 px-1">
+                <span className="text-sm font-black text-emerald-300 block leading-none">100%</span>
+                <span className="text-[10px] text-slate-300 mt-1 block">Verified</span>
               </div>
             </div>
           </div>
 
-          <div className="relative z-10 pt-4 sm:pt-5 border-t border-white/10 mt-5 sm:mt-8 text-[11px] text-slate-300 flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-orange-500/20 border border-orange-400/30 flex items-center justify-center shrink-0">
-              <PhoneCall className="w-3.5 h-3.5 text-amber-300" />
+          <div className="relative z-10 pt-3.5 border-t border-white/10 mt-4 sm:mt-5 text-[11px] text-slate-300 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-orange-500/20 border border-orange-400/30 flex items-center justify-center shrink-0">
+                <PhoneCall className="w-3.5 h-3.5 text-amber-300" />
+              </div>
+              <span>Toll-Free: <strong className="text-white">1800-123-4567</strong></span>
             </div>
-            <span>Need Help? Toll-Free: <strong className="text-white">1800-123-4567</strong></span>
+            <span className="text-[10px] text-emerald-300 font-bold hidden sm:inline">GMP Certified</span>
           </div>
         </div>
 
