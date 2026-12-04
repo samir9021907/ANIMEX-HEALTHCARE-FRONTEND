@@ -52,6 +52,18 @@ interface AuthPageProps {
 
 const USERS_STORAGE_KEY = 'animex_customer_accounts';
 
+const formatAccountDate = (dateStr?: string): string => {
+  if (!dateStr) return 'Active';
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+  if (isoMatch) {
+    const [, y, m, d] = isoMatch;
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthName = months[Number(m) - 1] || m;
+    return `${d} ${monthName} ${y}`;
+  }
+  return dateStr;
+};
+
 const loadStoredUsers = (): CustomerUser[] => {
   try {
     const raw = localStorage.getItem(USERS_STORAGE_KEY);
@@ -326,7 +338,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       district: signupDistrict.trim(),
       role: signupRole,
       password: signupPassword,
-      createdAt: new Date().toISOString().split('T')[0],
+      createdAt: new Date().toLocaleDateString('en-CA'),
       avatarUrl: signupAvatarUrl || undefined,
     };
 
@@ -550,11 +562,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 <div className="grid grid-cols-2 gap-2 mt-5 pt-4 border-t border-white/10 text-center text-xs">
                   <div className="bg-white/5 rounded-xl p-2.5">
                     <span className="text-[10px] text-slate-400 block">Saved Favorites</span>
-                    <strong className="text-sm font-black text-amber-400">{savedProducts.length} Items</strong>
+                    <strong className="text-sm font-black text-amber-400">{savedProducts.length} {savedProducts.length === 1 ? 'Item' : 'Items'}</strong>
                   </div>
                   <div className="bg-white/5 rounded-xl p-2.5">
-                    <span className="text-[10px] text-slate-400 block">Member Since</span>
-                    <strong className="text-xs font-black text-sky-300">{currentUser.createdAt}</strong>
+                    <span className="text-[10px] text-slate-400 block">Account Status</span>
+                    <strong className="text-xs font-black text-emerald-400">Verified Active</strong>
                   </div>
                 </div>
               </div>
@@ -740,9 +752,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-1">
                       <span className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5 text-purple-500" />
-                        <span>Joined On</span>
+                        <span>Account Created On</span>
                       </span>
-                      <span className="font-black text-sm text-slate-900 dark:text-white block">{currentUser.createdAt}</span>
+                      <span className="font-black text-sm text-slate-900 dark:text-white block">{formatAccountDate(currentUser.createdAt)}</span>
                     </div>
                   </div>
                 )}
