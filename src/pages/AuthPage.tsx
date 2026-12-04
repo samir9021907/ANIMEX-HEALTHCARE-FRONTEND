@@ -1184,7 +1184,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                         setLoginIdentifier(e.target.value);
                         resetMessages();
                       }}
-                      placeholder="e.g. 9876543210 or farmer@gmail.com"
+                      placeholder="Mobile Number or Email"
                       className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-3 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
                     />
                   </div>
@@ -1208,7 +1208,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                           setLoginPassword(e.target.value);
                           resetMessages();
                         }}
-                        placeholder="Enter password (min 6 characters)"
+                        placeholder="Password"
                         className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-3 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 pr-10"
                       />
                       <button
@@ -1250,7 +1250,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                           setOtpPhone(sanitizePhoneDigits(e.target.value));
                           resetMessages();
                         }}
-                        placeholder="9876543210"
+                        placeholder="Mobile Number"
                         className="w-full bg-transparent px-3 py-3 text-slate-900 dark:text-white outline-none font-mono disabled:opacity-60"
                       />
                     </div>
@@ -1445,7 +1445,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                           setSignupName(sanitizeAlphaText(e.target.value));
                           resetMessages();
                         }}
-                        placeholder="e.g. Suresh Patil"
+                        placeholder="Full Name"
                         className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
                       />
                     </div>
@@ -1481,7 +1481,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                           setSignupPhone(sanitizePhoneDigits(e.target.value));
                           resetMessages();
                         }}
-                        placeholder="9876543210"
+                        placeholder="Mobile Number"
                         className="w-full bg-transparent px-3 py-2.5 text-slate-900 dark:text-white outline-none font-mono"
                       />
                     </div>
@@ -1501,7 +1501,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                           setSignupEmail(sanitizeEmailInput(e.target.value));
                           resetMessages();
                         }}
-                        placeholder="name@gmail.com"
+                        placeholder="Email Address"
                         className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
                       />
                     </div>
@@ -1520,7 +1520,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                         setSignupDistrict(sanitizeAlphaText(e.target.value));
                         resetMessages();
                       }}
-                      placeholder="e.g. Kopargaon, Ahmednagar"
+                      placeholder="District / City"
                       className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
                     />
                   </div>
@@ -1539,7 +1539,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                           setSignupPassword(e.target.value);
                           resetMessages();
                         }}
-                        placeholder="Minimum 6 characters"
+                        placeholder="Create Password"
                         className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500 pr-9"
                       />
                       <button
@@ -1561,7 +1561,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                         setSignupConfirmPwd(e.target.value);
                         resetMessages();
                       }}
-                      placeholder="Re-enter password"
+                      placeholder="Confirm Password"
                       className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white outline-none focus:border-animex-orange-500"
                     />
                   </div>
@@ -1683,7 +1683,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                         setForgotPhone(sanitizePhoneDigits(e.target.value));
                         resetMessages();
                       }}
-                      placeholder="9876543210"
+                      placeholder="Mobile Number"
                       className="w-full bg-transparent px-3 py-3 text-slate-900 dark:text-white outline-none font-mono"
                     />
                   </div>
