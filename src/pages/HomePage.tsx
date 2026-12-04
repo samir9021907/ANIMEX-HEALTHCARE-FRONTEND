@@ -798,14 +798,13 @@ export const HomePage: React.FC<HomePageProps> = ({
               Apply for Dealership
             </button>
             <a
-              href="tel:8999323908"
-              onClick={() => {
-                window.open('https://wa.me/918999323908?text=Hello%20ANIMEX,%20I%20want%20to%20apply%20for%20dealership%20and%20product%20distribution.', '_blank');
-              }}
+              href="https://wa.me/918999323908?text=Hello%20ANIMEX,%20I%20want%20to%20apply%20for%20dealership%20and%20product%20distribution."
+              target="_blank"
+              rel="noreferrer"
               className="bg-animex-orange-500 hover:bg-animex-orange-600 text-white font-black px-4 sm:px-5 py-3.5 rounded-2xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md hover:scale-105 text-center"
             >
               <PhoneCall className="w-4 h-4 shrink-0" />
-              <span>Call Helpline / WhatsApp</span>
+              <span>WhatsApp Helpline</span>
             </a>
           </div>
         </div>
