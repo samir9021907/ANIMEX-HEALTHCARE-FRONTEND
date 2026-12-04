@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CustomerUser, Product } from '../types';
 import { BrandLogo } from '../components/ui/BrandLogo';
+import { LanguageSwitcher } from '../components/ui/LanguageSwitcher';
 import { UserAvatar, compressProfileImage } from '../components/ui/UserAvatar';
 import {
   sanitizeAlphaText,
@@ -990,7 +991,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
   // ─── AUTHENTICATION SPLIT CARD ──────────────────────────────────────────
   return (
-    <div className="min-h-screen flex items-center justify-center relative overflow-hidden py-5 sm:py-12 px-3 sm:px-4 bg-gradient-to-br from-slate-100 via-sky-50 to-orange-50 dark:from-[#040B1A] dark:via-[#07142B] dark:to-[#0A1324]">
+    <div className="min-h-screen flex items-center justify-center relative overflow-hidden py-14 sm:py-12 px-3 sm:px-4 bg-gradient-to-br from-slate-100 via-sky-50 to-orange-50 dark:from-[#040B1A] dark:via-[#07142B] dark:to-[#0A1324]">
+      {/* Language Switcher for All-India Farmers & Dealers */}
+      <div className="absolute top-3 right-3 sm:top-5 sm:right-6 z-30">
+        <LanguageSwitcher variant="topbar" />
+      </div>
       {/* Subtle Ambient Blue & Orange Page Glow */}
       <div className="absolute -top-28 -left-28 w-[420px] h-[420px] bg-sky-500/15 dark:bg-sky-500/15 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-28 -right-28 w-[420px] h-[420px] bg-orange-500/15 dark:bg-orange-500/15 rounded-full blur-3xl pointer-events-none" />

@@ -1,4 +1,25 @@
-export type Language = 'en' | 'hi' | 'mr' | 'gu' | 'pa' | 'kn' | 'ta' | 'te' | 'bn' | 'ml';
+export type Language =
+  | 'en'
+  | 'hi'
+  | 'mr'
+  | 'gu'
+  | 'pa'
+  | 'bn'
+  | 'ta'
+  | 'te'
+  | 'kn'
+  | 'ml'
+  | 'or'
+  | 'as'
+  | 'ur'
+  | 'sa'
+  | 'ne'
+  | 'sd'
+  | 'mai'
+  | 'doi'
+  | 'gom'
+  | 'bho'
+  | 'mni-Mtei';
 
 export interface TranslationDictionary {
   [key: string]: {

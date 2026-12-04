@@ -103,6 +103,7 @@ export const App: React.FC = () => {
       setTabHistory(prev => [...prev, activeTab]);
       setActiveTabState(newTab);
       window.history.pushState({ tab: newTab }, '', `#/${newTab}`);
+      window.dispatchEvent(new Event('animex-route-change'));
     }
   };
 
@@ -117,9 +118,11 @@ export const App: React.FC = () => {
       setTabHistory(prev => prev.slice(0, prev.length - 1));
       setActiveTabState(prevTab);
       window.history.pushState({ tab: prevTab }, '', `#/${prevTab}`);
+      window.dispatchEvent(new Event('animex-route-change'));
     } else {
       setActiveTabState('home');
       window.history.pushState({ tab: 'home' }, '', '#/home');
+      window.dispatchEvent(new Event('animex-route-change'));
     }
   };
 
@@ -241,6 +244,7 @@ export const App: React.FC = () => {
     } catch (e) {}
     setActiveTabState('home');
     window.history.pushState({ tab: 'home' }, '', '#/home');
+    window.dispatchEvent(new Event('animex-route-change'));
   };
 
   const handleUserLogout = () => {
