@@ -26,7 +26,7 @@ export const DiseaseSolutionsPage: React.FC<DiseaseSolutionsPageProps> = ({
     <div className="max-w-7xl mx-auto px-4 py-8 space-y-10">
       
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-animex-blue-900 via-slate-900 to-animex-blue-950 p-6 sm:p-12 rounded-3xl text-white shadow-xl space-y-3 relative overflow-hidden">
+      <div className="bg-[linear-gradient(90deg,#081A33_0%,#0A3260_44%,#EA580C_100%)] p-6 sm:p-12 rounded-3xl text-white shadow-xl border border-white/10 space-y-3 relative overflow-hidden">
         <div className="inline-flex items-center gap-2 bg-animex-orange-500/20 text-animex-orange-400 px-3 py-1 rounded-full text-xs font-bold border border-animex-orange-500/30">
           <Stethoscope className="w-4 h-4" />
           <span>Veterinary Symptom Directory</span>

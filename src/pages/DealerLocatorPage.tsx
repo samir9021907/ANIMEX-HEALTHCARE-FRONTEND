@@ -130,7 +130,7 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
     <div className="max-w-7xl mx-auto px-4 py-8 space-y-10">
 
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-animex-blue-900 to-slate-900 p-6 sm:p-12 rounded-3xl text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="bg-[linear-gradient(90deg,#081A33_0%,#0A3260_44%,#EA580C_100%)] p-6 sm:p-12 rounded-3xl text-white shadow-xl border border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
           <div className="inline-flex items-center gap-2 bg-animex-green-500/20 text-animex-green-400 px-3 py-1 rounded-full text-xs font-bold border border-animex-green-500/30">
             <MapPin className="w-4 h-4" />
@@ -139,7 +139,7 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
           <h1 className="text-2xl sm:text-4xl font-black font-sans">
             ANIMEX Authorized Dealer Network
           </h1>
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
             Locate authorized veterinary medical stockists, feed stores, and distributors near your farm or district.
           </p>
         </div>
@@ -149,7 +149,7 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
             setErrors({});
             setShowRegModal(true);
           }}
-          className="w-full md:w-auto justify-center bg-gradient-to-r from-animex-orange-500 to-animex-orange-600 hover:from-animex-orange-600 hover:to-animex-orange-700 text-white font-black px-6 py-3.5 rounded-2xl shadow-xl transition-all text-xs uppercase tracking-wider flex items-center gap-2 shrink-0"
+          className="w-full md:w-auto justify-center bg-gradient-to-r from-animex-orange-500 to-animex-orange-600 hover:from-animex-orange-600 hover:to-animex-orange-700 text-white font-black px-6 py-3.5 rounded-2xl shadow-2xl border border-white/30 transition-all text-xs uppercase tracking-wider flex items-center gap-2 shrink-0"
         >
           <PlusCircle className="w-4 h-4" />
           <span>Become an Authorized Dealer</span>
