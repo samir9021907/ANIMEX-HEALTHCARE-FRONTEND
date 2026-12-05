@@ -74,7 +74,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
     }
     setInquiryError('');
     const formattedPhone = formatIndianPhone(inquiryPhone);
-    const messageText = `Hello ANIMEX Health Care,\n\nI want product inquiry / quote for:\n📦 Product: ${product.title}\n📏 Pack Size: ${currentPack}\n\n👤 Name: ${inquiryName.trim()}\n📞 Phone: ${formattedPhone}`;
+    const messageText = `Hello ANIMEX Health Care,\n\nI want product inquiry / quote for:\n- *Product:* ${product.title}\n- *Pack Size:* ${currentPack}\n\n- *Name:* ${inquiryName.trim()}\n- *Phone:* ${formattedPhone}`;
     const waUrl = `https://wa.me/918999323908?text=${encodeURIComponent(messageText)}`;
 
     // Save inquiry lead to Neon DB / Admin Portal in background without blocking WhatsApp popup gesture
