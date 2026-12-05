@@ -38,9 +38,15 @@ export const sanitizeAlphaText = (value: string): string => {
   return value.replace(/[0-9!@#$%^&*()_+=[\]{};:"\\|<>/?~`]/g, '');
 };
 
-/** Allow strictly 0-9 digits up to 10 digits (Indian mobile) */
+/** Allow strictly 0-9 digits up to 10 digits (Indian mobile, auto-stripping leading +91/0 on paste) */
 export const sanitizePhoneDigits = (value: string): string => {
-  return value.replace(/\D/g, '').slice(0, 10);
+  let digits = value.replace(/\D/g, '');
+  if (digits.length > 10 && digits.startsWith('91')) {
+    digits = digits.slice(2);
+  } else if (digits.length > 10 && digits.startsWith('0')) {
+    digits = digits.slice(1);
+  }
+  return digits.slice(0, 10);
 };
 
 /** Validate 10-digit Indian mobile number starting with 6, 7, 8, or 9 */

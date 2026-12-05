@@ -418,6 +418,7 @@ export const App: React.FC = () => {
           onClose={closeProductModal}
           isWishlisted={activeModalProduct ? validWishlistIds.includes(activeModalProduct.id) : false}
           onToggleWishlist={toggleWishlist}
+          onSubmitEnquiry={handleSubmitEnquiry}
         />
 
         {/* Corporate Brand Footer */}

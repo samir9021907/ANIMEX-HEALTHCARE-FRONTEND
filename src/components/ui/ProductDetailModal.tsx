@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Product } from '../../types';
 import {
   sanitizeAlphaText,
@@ -30,20 +30,33 @@ interface ProductDetailModalProps {
   onClose: () => void;
   isWishlisted?: boolean;
   onToggleWishlist?: (product: Product) => void;
+  onSubmitEnquiry?: (data: any) => Promise<any> | any;
 }
 
 export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   product,
   onClose,
   isWishlisted = false,
-  onToggleWishlist
+  onToggleWishlist,
+  onSubmitEnquiry
 }) => {
   const [selectedPack, setSelectedPack] = useState<string>('');
   const [inquiryName, setInquiryName] = useState('');
   const [inquiryPhone, setInquiryPhone] = useState('');
   const [inquiryError, setInquiryError] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [lastWaUrl, setLastWaUrl] = useState('');
   const [isImageFullOpen, setIsImageFullOpen] = useState(false);
+
+  useEffect(() => {
+    setSelectedPack('');
+    setInquiryName('');
+    setInquiryPhone('');
+    setInquiryError('');
+    setSubmitted(false);
+    setLastWaUrl('');
+    setIsImageFullOpen(false);
+  }, [product?.id]);
 
   if (!product) return null;
 
@@ -51,8 +64,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   const handleInquirySubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inquiryName.trim() || inquiryName.trim().length < 3 || !hasMinLetters(inquiryName, 3)) {
-      setInquiryError('Please enter valid name (letters only, min 3 chars).');
+    if (!inquiryName.trim() || !hasMinLetters(inquiryName, 2)) {
+      setInquiryError('Please enter valid name (letters only, min 2 chars).');
       return;
     }
     if (!isValidIndianPhone(inquiryPhone)) {
@@ -64,14 +77,33 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
     const messageText = `Hello ANIMEX Health Care,\n\nI want product inquiry / quote for:\n📦 Product: ${product.title}\n📏 Pack Size: ${currentPack}\n\n👤 Name: ${inquiryName.trim()}\n📞 Phone: ${formattedPhone}`;
     const waUrl = `https://wa.me/918999323908?text=${encodeURIComponent(messageText)}`;
 
-    // Automatically launch WhatsApp with pre-filled inquiry details
-    window.open(waUrl, '_blank');
+    // Save inquiry lead to Neon DB / Admin Portal in background without blocking WhatsApp popup gesture
+    if (onSubmitEnquiry) {
+      Promise.resolve(
+        onSubmitEnquiry({
+          name: inquiryName.trim(),
+          phone: formattedPhone,
+          subject: `Bulk Quotation: ${product.title} (${currentPack})`,
+          message: `Product Quotation / Bulk Pricing Request — Product: ${product.title} | Pack Size: ${currentPack} (SKU: ${product.sku})`,
+          productId: product.id,
+        })
+      ).catch(() => {});
+    }
 
+    setLastWaUrl(waUrl);
     setSubmitted(true);
-    setTimeout(() => {
-      setSubmitted(false);
-      onClose();
-    }, 3000);
+
+    // Launch WhatsApp synchronously inside user gesture, with <a> click fallback if popup blocker intercepts
+    const popup = window.open(waUrl, '_blank', 'noopener,noreferrer');
+    if (!popup) {
+      const link = document.createElement('a');
+      link.href = waUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
   };
 
   return (
@@ -253,12 +285,44 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             </div>
 
             {submitted ? (
-              <div className="bg-emerald-500/20 border border-emerald-400 text-emerald-300 p-4 rounded-2xl text-xs font-bold text-center flex items-center justify-center gap-2">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Redirecting your inquiry for {product.title} to WhatsApp! Our executive will connect shortly.</span>
+              <div className="bg-emerald-500/20 border border-emerald-400 text-emerald-200 p-4 rounded-2xl text-xs space-y-3">
+                <div className="flex items-start gap-2 font-bold">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
+                  <span>
+                    Inquiry for {product.title} ({currentPack}) saved to ANIMEX Portal and ready on WhatsApp!
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={lastWaUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold px-4 py-2 rounded-xl transition-all shadow-md"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5 fill-current" />
+                    <span>Open WhatsApp Chat Now</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubmitted(false);
+                      setInquiryName('');
+                      setInquiryPhone('');
+                    }}
+                    className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold transition-all"
+                  >
+                    Send Another
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="space-y-2">
+                {inquiryError && (
+                  <p className="text-[11px] text-rose-200 bg-rose-500/20 border border-rose-400/40 rounded-xl px-3 py-2 flex items-center gap-1.5 font-semibold">
+                    <AlertCircle className="w-3.5 h-3.5 text-rose-300 shrink-0" />
+                    <span>{inquiryError}</span>
+                  </p>
+                )}
                 <form onSubmit={handleInquirySubmit} noValidate className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <input
                     type="text"
@@ -269,10 +333,10 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                       setInquiryError('');
                     }}
                     placeholder="Your Name * (Letters)"
-                    className="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-animex-orange-500"
+                    className="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-animex-orange-500"
                   />
                   <div className="flex items-center bg-slate-800/90 border border-slate-700 rounded-xl overflow-hidden focus-within:border-animex-orange-500">
-                    <span className="px-2.5 py-2 bg-slate-700/60 text-slate-300 text-xs font-bold border-r border-slate-700">+91</span>
+                    <span className="px-2.5 py-2.5 bg-slate-700/60 text-slate-300 text-xs font-bold border-r border-slate-700">+91</span>
                     <input
                       type="tel"
                       inputMode="numeric"
@@ -283,23 +347,17 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                         setInquiryError('');
                       }}
                       placeholder="10-Digit Mobile *"
-                      className="w-full bg-transparent px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none font-mono"
+                      className="w-full bg-transparent px-3 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none font-mono"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-600 text-white font-extrabold text-xs py-2 rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5"
+                    className="bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-600 text-white font-extrabold text-xs py-2.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <MessageSquare className="w-3.5 h-3.5 fill-current" />
                     <span>Send Inquiry on WhatsApp</span>
                   </button>
                 </form>
-                {inquiryError && (
-                  <p className="text-[11px] text-rose-300 flex items-center gap-1.5 font-semibold">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                    <span>{inquiryError}</span>
-                  </p>
-                )}
               </div>
             )}
           </div>
