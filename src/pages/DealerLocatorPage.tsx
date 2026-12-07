@@ -48,17 +48,37 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [regSuccess, setRegSuccess] = useState(false);
 
-  // Public directory shows only Approved stockists
-  const filteredDealers = dealers.filter(d => {
-    if (d.status && d.status !== 'APPROVED') return false;
-    if (selectedState !== 'ALL' && d.state.toLowerCase() !== selectedState.toLowerCase()) return false;
-    if (selectedDistrict !== 'ALL' && d.district.toLowerCase() !== selectedDistrict.toLowerCase()) return false;
+  // Approved dealers only on public directory
+  const approvedDealers = dealers.filter(d => !d.status || d.status === 'APPROVED');
+
+  const availableDistricts = Array.from(
+    new Set(
+      approvedDealers
+        .filter(d => selectedState === 'ALL' || (d.state || '').trim().toLowerCase() === selectedState.trim().toLowerCase())
+        .map(d => (d.district || '').trim())
+        .filter(Boolean)
+    )
+  ).sort((a, b) => a.localeCompare(b));
+
+  // Public directory filters across state, district, and city/address/firm search
+  const filteredDealers = approvedDealers.filter(d => {
+    const dealerState = (d.state || '').trim().toLowerCase();
+    const dealerDistrict = (d.district || '').trim().toLowerCase();
+
+    if (selectedState !== 'ALL' && dealerState !== selectedState.trim().toLowerCase()) return false;
+    if (selectedDistrict !== 'ALL' && dealerDistrict !== selectedDistrict.trim().toLowerCase()) return false;
+
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const matchFirm = d.firmName.toLowerCase().includes(q);
-      const matchContact = d.contactName.toLowerCase().includes(q);
-      const matchDistrict = d.district.toLowerCase().includes(q);
-      if (!matchFirm && !matchContact && !matchDistrict) return false;
+      const q = searchQuery.trim().toLowerCase();
+      const matchFirm = (d.firmName || '').toLowerCase().includes(q);
+      const matchContact = (d.contactName || '').toLowerCase().includes(q);
+      const matchDistrict = dealerDistrict.includes(q);
+      const matchState = dealerState.includes(q);
+      const matchAddress = (d.address || '').toLowerCase().includes(q);
+      const matchPhone = (d.phone || '').toLowerCase().includes(q);
+      if (!matchFirm && !matchContact && !matchDistrict && !matchState && !matchAddress && !matchPhone) {
+        return false;
+      }
     }
     return true;
   });
@@ -157,7 +177,7 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+      <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-center">
 
         {/* Search */}
         <div className="relative">
@@ -165,17 +185,20 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by firm name, city or district..."
+            placeholder="Search firm, city, taluka, district or pincode..."
             className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-animex-orange-500"
           />
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
         </div>
 
         {/* State Filter */}
-        <div className="space-y-1">
+        <div>
           <select
             value={selectedState}
-            onChange={(e) => setSelectedState(e.target.value)}
+            onChange={(e) => {
+              setSelectedState(e.target.value);
+              setSelectedDistrict('ALL');
+            }}
             className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold rounded-xl px-3 py-2.5 outline-none focus:border-animex-orange-500 cursor-pointer"
           >
             <option value="ALL">All Indian States</option>
@@ -185,13 +208,76 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
           </select>
         </div>
 
-        <div className="text-xs font-extrabold text-slate-500 text-left sm:text-right">
-          Showing <strong>{filteredDealers.length}</strong> Authorized Stockists
+        {/* District Filter */}
+        <div>
+          <select
+            value={selectedDistrict}
+            onChange={(e) => setSelectedDistrict(e.target.value)}
+            className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold rounded-xl px-3 py-2.5 outline-none focus:border-animex-orange-500 cursor-pointer"
+          >
+            <option value="ALL">All Districts ({availableDistricts.length})</option>
+            {availableDistricts.map(dist => (
+              <option key={dist} value={dist}>{dist}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="text-xs font-extrabold text-slate-500 text-left lg:text-right flex items-center justify-between lg:justify-end gap-2">
+          <span>
+            Showing <strong className="text-slate-900 dark:text-white">{filteredDealers.length}</strong> Authorized Stockists
+          </span>
+          {(selectedState !== 'ALL' || selectedDistrict !== 'ALL' || searchQuery.trim()) && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedState('ALL');
+                setSelectedDistrict('ALL');
+                setSearchQuery('');
+              }}
+              className="text-[11px] font-bold text-animex-orange-500 hover:underline shrink-0"
+            >
+              Reset
+            </button>
+          )}
         </div>
 
       </div>
 
       {/* Dealer Cards Grid */}
+      {filteredDealers.length === 0 ? (
+        <div className="bg-white dark:bg-slate-900 p-8 sm:p-10 rounded-3xl border border-slate-200 dark:border-slate-800 text-center space-y-3">
+          <MapPin className="w-10 h-10 text-slate-400 mx-auto opacity-50" />
+          <h3 className="text-base font-black text-slate-900 dark:text-white">
+            No Authorized Stockist Found in This Area Yet
+          </h3>
+          <p className="text-xs text-slate-500 max-w-md mx-auto">
+            Try clearing filters, searching another nearby city/district, or apply as an Authorized Dealer for your region.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedState('ALL');
+                setSelectedDistrict('ALL');
+                setSearchQuery('');
+              }}
+              className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700"
+            >
+              Show All Dealers
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setErrors({});
+                setShowRegModal(true);
+              }}
+              className="px-4 py-2 rounded-xl bg-animex-orange-500 hover:bg-animex-orange-600 text-white text-xs font-bold"
+            >
+              Become an Authorized Dealer
+            </button>
+          </div>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
         {filteredDealers.map((dealer) => (
           <div
@@ -243,6 +329,7 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
           </div>
         ))}
       </div>
+      )}
 
       {/* DEALER REGISTRATION MODAL */}
       {showRegModal && (

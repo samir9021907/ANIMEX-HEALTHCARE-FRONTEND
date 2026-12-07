@@ -187,6 +187,9 @@ export const App: React.FC = () => {
 
     loadLiveWebsiteData();
 
+    const handleFocus = () => loadLiveWebsiteData();
+    window.addEventListener('focus', handleFocus);
+
     // Listen to cross-tab updates from Admin Portal
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'animex_live_products' && e.newValue) {
@@ -210,7 +213,10 @@ export const App: React.FC = () => {
     };
 
     window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('storage', handleStorageChange);
+    };
   }, []);
 
   const handleRegisterDealer = async (dealerData: any) => {
