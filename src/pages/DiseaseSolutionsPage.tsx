@@ -98,27 +98,41 @@ export const DiseaseSolutionsPage: React.FC<DiseaseSolutionsPageProps> = ({
                   <span>Recommended ANIMEX Solutions</span>
                 </h4>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {recommended.map((prod) => (
-                    <div
-                      key={prod.id}
-                      onClick={() => onOpenProductModal(prod)}
-                      className="bg-slate-50 dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-animex-blue-500 cursor-pointer transition-all flex items-center gap-3 group"
-                    >
-                      <img src={prod.image} alt={prod.title} className="w-14 h-14 rounded-xl object-cover shrink-0" />
-                      <div className="space-y-1 overflow-hidden">
-                        <h5 className="text-xs font-black text-slate-900 dark:text-white truncate group-hover:text-animex-blue-600 transition-colors">
-                          {prod.title}
-                        </h5>
-                        <p className="text-[10px] text-slate-500 line-clamp-1">{prod.summary}</p>
-                        <span className="text-[10px] font-bold text-animex-orange-500 flex items-center gap-0.5">
-                          <span>View Product</span>
-                          <ChevronRight className="w-3 h-3" />
-                        </span>
+                {recommended.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {recommended.map((prod) => (
+                      <div
+                        key={prod.id}
+                        onClick={() => onOpenProductModal(prod)}
+                        className="bg-slate-50 dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-animex-blue-500 cursor-pointer transition-all flex items-center gap-3 group"
+                      >
+                        <img src={prod.image} alt={prod.title} className="w-14 h-14 rounded-xl object-cover shrink-0" />
+                        <div className="space-y-1 overflow-hidden">
+                          <h5 className="text-xs font-black text-slate-900 dark:text-white truncate group-hover:text-animex-blue-600 transition-colors">
+                            {prod.title}
+                          </h5>
+                          <p className="text-[10px] text-slate-500 line-clamp-1">{prod.summary}</p>
+                          <span className="text-[10px] font-bold text-animex-orange-500 flex items-center gap-0.5">
+                            <span>View Product</span>
+                            <ChevronRight className="w-3 h-3" />
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+                    <span>Consult our Veterinary Desk for customized formulation dosage &amp; treatment support.</span>
+                    <a
+                      href={`https://wa.me/918999323908?text=${encodeURIComponent(`Hello ANIMEX Veterinary Team, I need treatment advice & product recommendation for ${disease.name}.`)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]"
+                    >
+                      Ask Specialist on WhatsApp
+                    </a>
+                  </div>
+                )}
               </div>
 
             </div>

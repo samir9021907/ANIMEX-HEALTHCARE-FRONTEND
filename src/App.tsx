@@ -10,9 +10,9 @@ import { ContactPage } from './pages/ContactPage';
 import { AuthPage } from './pages/AuthPage';
 import { ProductDetailModal } from './components/ui/ProductDetailModal';
 import { LanguageProvider } from './context/LanguageContext';
-import { Product, Dealer, Enquiry, CustomerUser } from './types';
+import { Product, Dealer, Enquiry, CustomerUser, Disease } from './types';
 import { PRODUCTS, CATEGORIES, DISEASES, DEALERS, BLOGS, TESTIMONIALS, FAQS } from './data/seedData';
-import { fetchProducts, fetchDealers, submitEnquiry, registerDealer } from './services/api';
+import { fetchProducts, fetchDealers, fetchDiseases, submitEnquiry, registerDealer } from './services/api';
 import { ArrowLeft } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -43,6 +43,7 @@ export const App: React.FC = () => {
   // App Data States
   const [productsList, setProductsList] = useState<Product[]>(PRODUCTS as any);
   const [dealersList, setDealersList] = useState<Dealer[]>(DEALERS as any);
+  const [diseasesList, setDiseasesList] = useState<Disease[]>(DISEASES as any);
   const [enquiriesList, setEnquiriesList] = useState<Enquiry[]>([
     { id: 'enq-1', name: 'Karan Rahane', phone: '+91 87998 83858', email: 'karanrahane@gmail.com', message: 'Need bulk price for 100 cans of Cal-Gold 5 Litre', productId: 'prod-1', status: 'PENDING', createdAt: '2026-08-01' },
     { id: 'enq-2', name: 'Sunil Verma', phone: '+91 98980 11223', email: 'sunil@verma.com', message: 'Interested in becoming sole distributor in Karnal area.', status: 'IN_PROGRESS', createdAt: '2026-08-03' }
@@ -165,15 +166,19 @@ export const App: React.FC = () => {
   useEffect(() => {
     const loadLiveWebsiteData = async () => {
       try {
-        const [liveProds, liveDealers] = await Promise.all([
+        const [liveProds, liveDealers, liveDiseases] = await Promise.all([
           fetchProducts(),
-          fetchDealers()
+          fetchDealers(),
+          fetchDiseases(),
         ]);
         if (liveProds && Array.isArray(liveProds) && liveProds.length > 0) {
           setProductsList(liveProds);
         }
         if (liveDealers && Array.isArray(liveDealers) && liveDealers.length > 0) {
           setDealersList(liveDealers);
+        }
+        if (liveDiseases && Array.isArray(liveDiseases) && liveDiseases.length > 0) {
+          setDiseasesList(liveDiseases);
         }
       } catch (err) {
         console.warn('Live backend data fetch notice:', err);
@@ -194,6 +199,12 @@ export const App: React.FC = () => {
         try {
           const updated = JSON.parse(e.newValue);
           if (Array.isArray(updated)) setDealersList(updated);
+        } catch (err) {}
+      }
+      if (e.key === 'animex_live_diseases' && e.newValue) {
+        try {
+          const updated = JSON.parse(e.newValue);
+          if (Array.isArray(updated)) setDiseasesList(updated);
         } catch (err) {}
       }
     };
@@ -332,7 +343,7 @@ export const App: React.FC = () => {
             <HomePage
               products={productsList}
               categories={CATEGORIES as any}
-              diseases={DISEASES as any}
+              diseases={diseasesList}
               testimonials={TESTIMONIALS as any}
               blogs={BLOGS as any}
               setActiveTab={setActiveTab}
@@ -351,7 +362,7 @@ export const App: React.FC = () => {
             <ProductsPage
               products={productsList}
               categories={CATEGORIES as any}
-              diseases={DISEASES as any}
+              diseases={diseasesList}
               selectedCategory={selectedCategory}
               setSelectedCategory={setSelectedCategory}
               selectedAnimal={selectedAnimal}
@@ -366,7 +377,7 @@ export const App: React.FC = () => {
 
           {activeTab === 'disease-solutions' && (
             <DiseaseSolutionsPage
-              diseases={DISEASES as any}
+              diseases={diseasesList}
               products={productsList}
               setActiveTab={setActiveTab}
               setSelectedDisease={setSelectedDisease}

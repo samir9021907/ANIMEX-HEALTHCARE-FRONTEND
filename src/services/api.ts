@@ -48,6 +48,29 @@ export const fetchDealers = async () => {
   return null;
 };
 
+export const fetchDiseases = async () => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/diseases`, { cache: 'no-store' });
+    if (response.ok) {
+      const result = await response.json();
+      const list = Array.isArray(result) ? result : result.data;
+      if (Array.isArray(list) && list.length > 0) {
+        localStorage.setItem('animex_live_diseases', JSON.stringify(list));
+        return list;
+      }
+    }
+  } catch (error) {
+    console.warn('Diseases backend fetch fallback:', error);
+  }
+
+  try {
+    const cached = localStorage.getItem('animex_live_diseases');
+    if (cached) return JSON.parse(cached);
+  } catch (e) {}
+
+  return null;
+};
+
 export const submitEnquiry = async (enquiryData: any) => {
   try {
     const response = await fetch(`${API_BASE_URL}/enquiries`, {
