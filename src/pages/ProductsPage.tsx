@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Product, Category, Disease, AnimalType } from '../types';
 import { useLanguage } from '../context/LanguageContext';
+import { downloadProductBrochure, getProductWhatsAppUrl } from '../utils/brochure';
 import { 
   Search, 
   Filter, 
@@ -74,19 +75,44 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
       // 0. Wishlist Only Filter
       if (showOnlyWishlist && !wishlist.includes(p.id)) return false;
 
-      // 1. Search Query
+      // 1. Search Query (name, SKU, category, summary, description, composition/ingredients, benefits, dosage)
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchesTitle = p.title.toLowerCase().includes(q);
-        const matchesSummary = p.summary.toLowerCase().includes(q);
-        const matchesCategory = p.category.toLowerCase().includes(q);
-        const matchesSku = p.sku.toLowerCase().includes(q);
-        if (!matchesTitle && !matchesSummary && !matchesCategory && !matchesSku) return false;
+        const q = searchQuery.trim().toLowerCase();
+        const matchesTitle = (p.title || '').toLowerCase().includes(q);
+        const matchesSummary = (p.summary || '').toLowerCase().includes(q);
+        const matchesDescription = (p.description || '').toLowerCase().includes(q);
+        const matchesCategory = (p.category || '').toLowerCase().includes(q);
+        const matchesSku = (p.sku || '').toLowerCase().includes(q);
+        const matchesDosage = (p.dosage || '').toLowerCase().includes(q);
+        const matchesIngredients = (p.ingredients || []).some(
+          (ing) =>
+            (ing.name || '').toLowerCase().includes(q) ||
+            (ing.quantity || '').toLowerCase().includes(q)
+        );
+        const matchesBenefits = (p.benefits || []).some((b) =>
+          (b || '').toLowerCase().includes(q)
+        );
+        const matchesAnimals = (p.targetAnimals || []).some((a) =>
+          (a || '').toLowerCase().includes(q)
+        );
+        if (
+          !matchesTitle &&
+          !matchesSummary &&
+          !matchesDescription &&
+          !matchesCategory &&
+          !matchesSku &&
+          !matchesDosage &&
+          !matchesIngredients &&
+          !matchesBenefits &&
+          !matchesAnimals
+        ) {
+          return false;
+        }
       }
 
       // 2. Animal Filter
       if (selectedAnimal !== 'ALL' && selectedAnimal !== '') {
-        if (!p.targetAnimals.includes(selectedAnimal as AnimalType)) return false;
+        if (!(p.targetAnimals || []).includes(selectedAnimal as AnimalType)) return false;
       }
 
       // 3. Category Filter
@@ -96,7 +122,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
 
       // 4. Disease Filter
       if (selectedDisease !== 'ALL' && selectedDisease !== '') {
-        if (!p.diseases.includes(selectedDisease)) return false;
+        if (!(p.diseases || []).includes(selectedDisease)) return false;
       }
 
       return true;
@@ -104,7 +130,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
       if (sortBy === 'newest') return 0; // Keep newest-first backend & portal order
       if (sortBy === 'featured') return (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0);
       if (sortBy === 'bestseller') return (b.isBestSeller ? 1 : 0) - (a.isBestSeller ? 1 : 0);
-      return a.title.localeCompare(b.title);
+      return (a.title || '').localeCompare(b.title || '');
     });
   }, [products, searchQuery, selectedAnimal, selectedCategory, selectedDisease, sortBy, showOnlyWishlist, wishlist]);
 
@@ -120,122 +146,16 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
 
   const handleDownloadBrochure = (product: Product) => {
     setDownloadingPdf(product.id);
-
-    const printWin = window.open('', '_blank', 'width=900,height=1000');
-    if (!printWin) {
-      alert('Please allow popups in your browser to view and download/print the official PDF brochure.');
-      setDownloadingPdf(null);
-      return;
-    }
-
-    const imgUrl = product.image.startsWith('http') 
-      ? product.image 
-      : `${window.location.origin}${product.image}`;
-
-    const htmlContent = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>ANIMEX Official Brochure - ${product.title}</title>
-          <style>
-            body { font-family: 'Segoe UI', Arial, sans-serif; color: #1e293b; margin: 0; padding: 28px; background: #fff; line-height: 1.5; }
-            .header { border-bottom: 3px solid #0F4C81; padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; }
-            .brand-title { color: #0F4C81; font-size: 24px; font-weight: 900; margin: 0; }
-            .brand-sub { color: #F97316; font-size: 13px; font-weight: 700; margin-top: 4px; }
-            .badge { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; padding: 6px 14px; font-size: 11px; font-weight: 800; border-radius: 20px; }
-            .grid { display: flex; gap: 24px; margin-bottom: 24px; }
-            .image-box { width: 220px; height: 220px; border-radius: 16px; border: 1px solid #cbd5e1; overflow: hidden; background: #f8fafc; display: flex; align-items: center; justify-content: center; flex-shrink: 0; p: 8px; }
-            .image-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
-            .details { flex-grow: 1; }
-            .prod-title { font-size: 22px; font-weight: 900; color: #0F4C81; margin: 0 0 8px 0; }
-            .sku-tag { font-size: 11px; font-weight: 700; color: #64748b; background: #f1f5f9; padding: 3px 8px; border-radius: 6px; display: inline-block; margin-bottom: 12px; }
-            .summary { font-size: 13px; color: #334155; line-height: 1.6; margin-bottom: 16px; }
-            .section-title { font-size: 14px; font-weight: 800; color: #0F4C81; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; margin: 20px 0 12px 0; text-transform: uppercase; letter-spacing: 0.5px; }
-            ul { margin: 0; padding-left: 20px; font-size: 12px; line-height: 1.8; color: #334155; }
-            table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
-            th { background: #0F4C81; color: white; text-align: left; padding: 8px 12px; }
-            td { border-bottom: 1px solid #e2e8f0; padding: 8px 12px; }
-            .dosage-box { background: #eff6ff; border-left: 4px solid #0284c7; padding: 12px 16px; border-radius: 8px; margin-top: 16px; font-size: 12px; color: #1e3a8a; }
-            .footer { border-top: 2px solid #e2e8f0; margin-top: 32px; padding-top: 16px; font-size: 11px; color: #64748b; text-align: center; line-height: 1.6; }
-            @media print {
-              body { padding: 0; }
-              .no-print { display: none; }
-            }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <div>
-              <h1 class="brand-title">ANIMEX ANIMAL HEALTH CARE PVT. LTD.</h1>
-              <div class="brand-sub">GMP Certified Veterinary Formulations & Livestock Nutrition</div>
-            </div>
-            <div class="badge">ISO 9001:2015 & GMP CERTIFIED</div>
-          </div>
-
-          <div class="grid">
-            <div class="image-box">
-              <img src="${imgUrl}" alt="${product.title}" />
-            </div>
-            <div class="details">
-              <span class="sku-tag">SKU: ${product.sku} | CATEGORY: ${product.category}</span>
-              <h2 class="prod-title">${product.title}</h2>
-              <p class="summary">${product.description}</p>
-              <div style="font-size: 12px; font-weight: 700; color: #475569; line-height: 1.8;">
-                Target Livestock: <span style="color: #F97316;">${product.targetAnimals.join(', ')}</span><br/>
-                Available Pack Sizes: <span style="color: #0F4C81;">${product.variants.join(', ')}</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="section-title">✓ KEY CLINICAL BENEFITS & ADVANTAGES</div>
-          <ul>
-            ${product.benefits.map(b => `<li>${b}</li>`).join('')}
-          </ul>
-
-          <div class="section-title">🧪 COMPOSITION & INGREDIENTS</div>
-          <table>
-            <thead>
-              <tr>
-                <th>Active Ingredient / Compound</th>
-                <th>Potency / Quantity</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${product.ingredients.map(ing => `<tr><td>${ing.name}</td><td><strong>${ing.quantity}</strong></td></tr>`).join('')}
-            </tbody>
-          </table>
-
-          <div class="section-title">📋 RECOMMENDED DOSAGE & ADMINISTRATION</div>
-          <div class="dosage-box">
-            <strong>Dosage Directions:</strong> ${product.dosage}
-          </div>
-
-          <div class="footer">
-            <strong>Manufactured for: ANIMEX ANIMAL HEALTH CARE PRIVATE LIMITED</strong><br/>
-            0208/RVN Bahadurpur, Kopargaon, Dist. Ahmednagar - 423605, Maharashtra, India<br/>
-            Helpline / WhatsApp: +91 8999323908 / 9307990811 | Email: animexanimalhealthcare@gmail.com
-          </div>
-
-          <script>
-            window.onload = function() {
-              setTimeout(function() {
-                window.print();
-              }, 400);
-            };
-          </script>
-        </body>
-      </html>
-    `;
-
-    printWin.document.open();
-    printWin.document.write(htmlContent);
-    printWin.document.close();
-
+    const mode = downloadProductBrochure(product);
     setTimeout(() => {
       setDownloadingPdf(null);
-      setToastMessage(`✓ Official PDF Brochure for "${product.title}" opened! Save as PDF directly.`);
+      setToastMessage(
+        mode === 'popup'
+          ? `Official Brochure for "${product.title}" opened! Click "Print / Save as PDF" inside.`
+          : `Official Brochure downloaded for "${product.title}"!`
+      );
       setTimeout(() => setToastMessage(null), 4000);
-    }, 600);
+    }, 400);
   };
 
   const resetFilters = () => {
@@ -335,10 +255,20 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search products, SKU..."
-              className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl pl-9 pr-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-animex-orange-500 shadow-sm"
+              placeholder="Search products, SKU, composition..."
+              className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl pl-9 pr-8 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-animex-orange-500 shadow-sm"
             />
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-2.5 p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                title="Clear search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
           <button
             type="button"
@@ -385,9 +315,19 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Product name, SKU, composition..."
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-animex-orange-500"
+                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-8 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-animex-orange-500"
               />
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-2 p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                  title="Clear search"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -521,7 +461,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                   <button
                     onClick={() => toggleWishlist(product)}
                     className="absolute top-3 right-3 z-10 p-2 rounded-full bg-white/80 dark:bg-slate-800/80 backdrop-blur-md hover:bg-white text-slate-400 hover:text-rose-500 transition-colors shadow-sm"
-                    title="Add to Wishlist"
+                    title={wishlist.includes(product.id) ? 'Remove from Favorites' : 'Add to Favorites'}
                   >
                     <Heart className={`w-4 h-4 ${wishlist.includes(product.id) ? 'fill-rose-500 text-rose-500' : ''}`} />
                   </button>
@@ -583,9 +523,9 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                       </button>
 
                       <a
-                        href={`https://wa.me/918999323908?text=Hello%20ANIMEX,%20I%20want%20price%20quote%20for%20${encodeURIComponent(product.title)}`}
+                        href={getProductWhatsAppUrl(product)}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="p-2.5 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-xl hover:bg-emerald-600 hover:text-white transition-colors"
                         title="Inquire on WhatsApp"
                       >
@@ -652,11 +592,20 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                     >
                       View Specifications
                     </button>
+                    <button
+                      onClick={() => handleDownloadBrochure(product)}
+                      disabled={downloadingPdf === product.id}
+                      className="p-2.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl hover:bg-animex-orange-500 hover:text-white transition-colors border border-slate-200 dark:border-slate-700"
+                      title="Download Technical Brochure"
+                    >
+                      <Download className="w-4 h-4" />
+                    </button>
                     <a
-                      href={`https://wa.me/918999323908?text=Hello%20ANIMEX,%20I%20want%20quote%20for%20${encodeURIComponent(product.title)}`}
+                      href={getProductWhatsAppUrl(product)}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="flex-1 sm:flex-initial bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-colors"
+                      title="Inquire on WhatsApp"
                     >
                       <MessageSquare className="w-4 h-4" />
                       <span>WhatsApp</span>

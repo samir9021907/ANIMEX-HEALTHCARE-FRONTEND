@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Product } from '../../types';
+import { downloadProductBrochure, getProductWhatsAppUrl } from '../../utils/brochure';
 import {
   sanitizeAlphaText,
   sanitizePhoneDigits,
@@ -125,6 +126,15 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           </span>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => downloadProductBrochure(product)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-animex-orange-400 hover:text-animex-orange-500 transition-all"
+              title="Download / Print Official PDF Brochure"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span className="hidden xs:inline">Brochure</span>
+            </button>
             {onToggleWishlist && (
               <button
                 type="button"
@@ -274,9 +284,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               </div>
 
               <a
-                href={`https://wa.me/918999323908?text=Hello%20ANIMEX,%20I%20want%20quote%20for%20${encodeURIComponent(product.title)}%20(${encodeURIComponent(currentPack)})`}
+                href={getProductWhatsAppUrl(product, currentPack)}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-md hover:scale-105 transition-all shrink-0"
               >
                 <MessageSquare className="w-4 h-4 fill-current" />
