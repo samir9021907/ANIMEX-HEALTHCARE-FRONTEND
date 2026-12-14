@@ -26,18 +26,21 @@ export const BlogsPage: React.FC<BlogsPageProps> = ({ blogs }) => {
 
   // Extract unique categories
   const categories = useMemo(() => {
-    const cats = Array.from(new Set(blogs.map(b => b.category)));
+    const cats = Array.from(new Set(blogs.map(b => b.category || 'Livestock Nutrition')));
     return ['ALL', ...cats];
   }, [blogs]);
 
   // Filtered blogs
   const filteredBlogs = useMemo(() => {
     return blogs.filter(blog => {
-      const matchesCategory = selectedCategory === 'ALL' || blog.category === selectedCategory;
+      const cat = blog.category || 'Livestock Nutrition';
+      const matchesCategory = selectedCategory === 'ALL' || cat === selectedCategory;
+      const q = searchQuery.toLowerCase();
       const matchesSearch = 
-        blog.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        blog.excerpt.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        blog.category.toLowerCase().includes(searchQuery.toLowerCase());
+        (blog.title || '').toLowerCase().includes(q) ||
+        (blog.excerpt || '').toLowerCase().includes(q) ||
+        (blog.content || '').toLowerCase().includes(q) ||
+        cat.toLowerCase().includes(q);
       return matchesCategory && matchesSearch;
     });
   }, [blogs, selectedCategory, searchQuery]);
@@ -213,7 +216,7 @@ export const BlogsPage: React.FC<BlogsPageProps> = ({ blogs }) => {
                     <Sparkles className="w-4 h-4 text-animex-orange-500" />
                     <span>Scientific Insights & Veterinary Guidelines</span>
                   </h3>
-                  <p>{selectedBlog.content}</p>
+                  <p className="whitespace-pre-line">{selectedBlog.content}</p>
                   <p>
                     Ensuring adequate ionic minerals, probiotics, and bio-buffers is vital for maintaining peak lactation curves without triggering metabolic disorders. Regular herd screening and balanced feed rationing guarantee long-term health and maximum profits for dairy farmers.
                   </p>

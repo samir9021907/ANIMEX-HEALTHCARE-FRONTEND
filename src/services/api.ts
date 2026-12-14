@@ -71,6 +71,29 @@ export const fetchDiseases = async () => {
   return null;
 };
 
+export const fetchBlogs = async () => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/blogs`, { cache: 'no-store' });
+    if (response.ok) {
+      const result = await response.json();
+      const list = Array.isArray(result) ? result : result.data;
+      if (Array.isArray(list) && list.length > 0) {
+        localStorage.setItem('animex_live_blogs', JSON.stringify(list));
+        return list;
+      }
+    }
+  } catch (error) {
+    console.warn('Blogs backend fetch fallback:', error);
+  }
+
+  try {
+    const cached = localStorage.getItem('animex_live_blogs');
+    if (cached) return JSON.parse(cached);
+  } catch (e) {}
+
+  return null;
+};
+
 export const submitEnquiry = async (enquiryData: any) => {
   try {
     const response = await fetch(`${API_BASE_URL}/enquiries`, {

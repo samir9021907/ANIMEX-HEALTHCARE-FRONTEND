@@ -10,9 +10,9 @@ import { ContactPage } from './pages/ContactPage';
 import { AuthPage } from './pages/AuthPage';
 import { ProductDetailModal } from './components/ui/ProductDetailModal';
 import { LanguageProvider } from './context/LanguageContext';
-import { Product, Dealer, Enquiry, CustomerUser, Disease } from './types';
+import { Product, Dealer, Enquiry, CustomerUser, Disease, Blog } from './types';
 import { PRODUCTS, CATEGORIES, DISEASES, DEALERS, BLOGS, TESTIMONIALS, FAQS } from './data/seedData';
-import { fetchProducts, fetchDealers, fetchDiseases, submitEnquiry, registerDealer } from './services/api';
+import { fetchProducts, fetchDealers, fetchDiseases, fetchBlogs, submitEnquiry, registerDealer } from './services/api';
 import { ArrowLeft } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -44,6 +44,7 @@ export const App: React.FC = () => {
   const [productsList, setProductsList] = useState<Product[]>(PRODUCTS as any);
   const [dealersList, setDealersList] = useState<Dealer[]>(DEALERS as any);
   const [diseasesList, setDiseasesList] = useState<Disease[]>(DISEASES as any);
+  const [blogsList, setBlogsList] = useState<Blog[]>(BLOGS as any);
   const [enquiriesList, setEnquiriesList] = useState<Enquiry[]>([
     { id: 'enq-1', name: 'Karan Rahane', phone: '+91 87998 83858', email: 'karanrahane@gmail.com', message: 'Need bulk price for 100 cans of Cal-Gold 5 Litre', productId: 'prod-1', status: 'PENDING', createdAt: '2026-08-01' },
     { id: 'enq-2', name: 'Sunil Verma', phone: '+91 98980 11223', email: 'sunil@verma.com', message: 'Interested in becoming sole distributor in Karnal area.', status: 'IN_PROGRESS', createdAt: '2026-08-03' }
@@ -166,10 +167,11 @@ export const App: React.FC = () => {
   useEffect(() => {
     const loadLiveWebsiteData = async () => {
       try {
-        const [liveProds, liveDealers, liveDiseases] = await Promise.all([
+        const [liveProds, liveDealers, liveDiseases, liveBlogs] = await Promise.all([
           fetchProducts(),
           fetchDealers(),
           fetchDiseases(),
+          fetchBlogs(),
         ]);
         if (liveProds && Array.isArray(liveProds) && liveProds.length > 0) {
           setProductsList(liveProds);
@@ -179,6 +181,9 @@ export const App: React.FC = () => {
         }
         if (liveDiseases && Array.isArray(liveDiseases) && liveDiseases.length > 0) {
           setDiseasesList(liveDiseases);
+        }
+        if (liveBlogs && Array.isArray(liveBlogs) && liveBlogs.length > 0) {
+          setBlogsList(liveBlogs);
         }
       } catch (err) {
         console.warn('Live backend data fetch notice:', err);
@@ -208,6 +213,12 @@ export const App: React.FC = () => {
         try {
           const updated = JSON.parse(e.newValue);
           if (Array.isArray(updated)) setDiseasesList(updated);
+        } catch (err) {}
+      }
+      if (e.key === 'animex_live_blogs' && e.newValue) {
+        try {
+          const updated = JSON.parse(e.newValue);
+          if (Array.isArray(updated)) setBlogsList(updated);
         } catch (err) {}
       }
     };
@@ -351,7 +362,7 @@ export const App: React.FC = () => {
               categories={CATEGORIES as any}
               diseases={diseasesList}
               testimonials={TESTIMONIALS as any}
-              blogs={BLOGS as any}
+              blogs={blogsList}
               setActiveTab={setActiveTab}
               setSelectedCategory={setSelectedCategory}
               setSelectedAnimal={setSelectedAnimal}
@@ -401,7 +412,7 @@ export const App: React.FC = () => {
 
           {activeTab === 'blogs' && (
             <BlogsPage
-              blogs={BLOGS as any}
+              blogs={blogsList}
             />
           )}
 
