@@ -132,3 +132,33 @@ select:-webkit-autofill {
   caret-color: #ffffff;
   transition: background-color 5000s ease-in-out 0s;
 }
+
+/* Keep selected text sharp & readable across dark mode, unfocused windows, and Google Translate <font> tags */
+::selection,
+*::selection,
+font::selection {
+  background-color: #ea580c !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+::-moz-selection,
+*::-moz-selection,
+font::-moz-selection {
+  background-color: #ea580c !important;
+  color: #ffffff !important;
+}
+
+::selection:window-inactive,
+*::selection:window-inactive,
+font::selection:window-inactive {
+  background-color: #334155 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+.goog-text-highlight,
+.VIpgJd-yAWNEb-VIpgJd-fmcmS-sn54Q {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
