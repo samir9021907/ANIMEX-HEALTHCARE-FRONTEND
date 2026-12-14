@@ -126,16 +126,25 @@ export const BlogsPage: React.FC<BlogsPageProps> = ({ blogs }) => {
               className="bg-white dark:bg-slate-900 rounded-3xl overflow-hidden cursor-pointer border border-slate-200 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1"
             >
               <div>
-                <div className="h-52 overflow-hidden relative">
-                  <img
-                    src={blog.coverImage}
-                    alt={blog.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <span className="absolute top-3 left-3 bg-animex-orange-500 text-white text-[10px] font-black uppercase px-3.5 py-1 rounded-full shadow-md z-10">
-                    {blog.category}
-                  </span>
-                </div>
+                {blog.coverImage ? (
+                  <div className="h-52 overflow-hidden relative">
+                    <img
+                      src={blog.coverImage}
+                      alt={blog.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <span className="absolute top-3 left-3 bg-animex-orange-500 text-white text-[10px] font-black uppercase px-3.5 py-1 rounded-full shadow-md z-10">
+                      {blog.category}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="h-32 bg-[linear-gradient(135deg,#081A33_0%,#0A3260_55%,#EA580C_100%)] p-5 flex flex-col justify-between relative overflow-hidden">
+                    <span className="bg-animex-orange-500 text-white text-[10px] font-black uppercase px-3.5 py-1 rounded-full shadow-md self-start z-10">
+                      {blog.category}
+                    </span>
+                    <BookOpen className="w-16 h-16 text-white/15 absolute right-4 bottom-2" />
+                  </div>
+                )}
 
                 <div className="p-6 space-y-3">
                   <div className="flex items-center gap-3 text-[11px] text-slate-400 font-semibold">
@@ -186,12 +195,20 @@ export const BlogsPage: React.FC<BlogsPageProps> = ({ blogs }) => {
 
             <div className="overflow-y-auto p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6">
               
-              <div className="h-48 sm:h-72 rounded-2xl overflow-hidden relative shadow-inner">
-                <img src={selectedBlog.coverImage} alt={selectedBlog.title} className="w-full h-full object-cover" />
-                <span className="absolute top-4 left-4 bg-animex-orange-500 text-white text-xs font-black uppercase px-4 py-1.5 rounded-full shadow-lg">
-                  {selectedBlog.category}
-                </span>
-              </div>
+              {selectedBlog.coverImage ? (
+                <div className="h-48 sm:h-72 rounded-2xl overflow-hidden relative shadow-inner">
+                  <img src={selectedBlog.coverImage} alt={selectedBlog.title} className="w-full h-full object-cover" />
+                  <span className="absolute top-4 left-4 bg-animex-orange-500 text-white text-xs font-black uppercase px-4 py-1.5 rounded-full shadow-lg">
+                    {selectedBlog.category}
+                  </span>
+                </div>
+              ) : (
+                <div>
+                  <span className="inline-block bg-animex-orange-500 text-white text-xs font-black uppercase px-4 py-1.5 rounded-full shadow-md">
+                    {selectedBlog.category}
+                  </span>
+                </div>
+              )}
 
               <div className="space-y-3">
                 <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-sans leading-tight">

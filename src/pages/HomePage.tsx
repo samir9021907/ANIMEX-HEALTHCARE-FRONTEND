@@ -739,16 +739,25 @@ export const HomePage: React.FC<HomePageProps> = ({
               className="glass-card rounded-3xl overflow-hidden cursor-pointer group border border-slate-200 dark:border-slate-800 flex flex-col justify-between"
             >
               <div>
-                <div className="h-44 overflow-hidden relative">
-                  <img
-                    src={blog.coverImage}
-                    alt={blog.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <span className="absolute top-3 left-3 bg-animex-orange-500 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-full">
-                    {blog.category}
-                  </span>
-                </div>
+                {blog.coverImage ? (
+                  <div className="h-44 overflow-hidden relative">
+                    <img
+                      src={blog.coverImage}
+                      alt={blog.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <span className="absolute top-3 left-3 bg-animex-orange-500 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-full">
+                      {blog.category}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="h-28 bg-[linear-gradient(135deg,#081A33_0%,#0A3260_55%,#EA580C_100%)] p-4 flex flex-col justify-between relative overflow-hidden">
+                    <span className="bg-animex-orange-500 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-full self-start z-10">
+                      {blog.category}
+                    </span>
+                    <Stethoscope className="w-12 h-12 text-white/15 absolute right-4 bottom-2" />
+                  </div>
+                )}
 
                 <div className="p-5 space-y-2">
                   <span className="text-[10px] text-slate-400 font-semibold">{blog.date}</span>
