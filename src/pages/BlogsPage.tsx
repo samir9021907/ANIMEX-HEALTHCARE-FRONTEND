@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Blog } from '../types';
 import { 
   Award, 
@@ -23,6 +23,11 @@ export const BlogsPage: React.FC<BlogsPageProps> = ({ blogs }) => {
   const [selectedBlog, setSelectedBlog] = useState<Blog | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
+
+  // Re-apply active Google Translate language when modal opens or live articles finish loading
+  useEffect(() => {
+    window.dispatchEvent(new Event('animex-route-change'));
+  }, [selectedBlog?.id, blogs.length]);
 
   // Extract unique categories
   const categories = useMemo(() => {
