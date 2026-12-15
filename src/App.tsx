@@ -292,21 +292,6 @@ export const App: React.FC = () => {
     } catch (e) {}
   };
 
-  if (!currentUser) {
-    return (
-      <LanguageProvider>
-        <div className="min-h-screen overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300">
-          <AuthPage
-            currentUser={null}
-            onLoginSuccess={handleLoginSuccess}
-            onLogout={handleUserLogout}
-            onNavigateHome={() => setActiveTab('home')}
-          />
-        </div>
-      </LanguageProvider>
-    );
-  }
-
   return (
     <LanguageProvider>
       <div className="min-h-screen overflow-x-clip flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300">

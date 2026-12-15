@@ -178,7 +178,7 @@ export const Header: React.FC<HeaderProps> = ({
               <span>{t('whatsappInquiry')}</span>
             </a>
 
-            {currentUser && (
+            {currentUser ? (
               <div className="relative" ref={profileDropdownRef}>
                 <button
                   onClick={() => setProfileMenuOpen(!profileMenuOpen)}
@@ -307,6 +307,19 @@ export const Header: React.FC<HeaderProps> = ({
                   </div>
                 )}
               </div>
+            ) : (
+              <button
+                onClick={() => setActiveTab('profile')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-black whitespace-nowrap border transition-all hover:scale-105 ${
+                  activeTab === 'profile'
+                    ? 'bg-animex-orange-500 text-white border-animex-orange-500 shadow-md shadow-animex-orange-500/25'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-white border-slate-200 dark:border-slate-700 hover:border-animex-orange-500 hover:text-animex-orange-500'
+                }`}
+                title="Sign In / Create Farmer & Dealer Account"
+              >
+                <User className="w-3.5 h-3.5" />
+                <span>Sign In</span>
+              </button>
             )}
           </div>
 
@@ -325,7 +338,7 @@ export const Header: React.FC<HeaderProps> = ({
               <Search className="w-5 h-5" />
             </button>
 
-            {currentUser && (
+            {currentUser ? (
               <button
                 onClick={() => {
                   setActiveTab('profile');
@@ -350,6 +363,22 @@ export const Header: React.FC<HeaderProps> = ({
                   }
                 />
               </button>
+            ) : (
+              <button
+                onClick={() => {
+                  setActiveTab('profile');
+                  setMobileMenuOpen(false);
+                }}
+                className={`md:hidden px-2.5 py-1.5 rounded-xl border text-[11px] font-black flex items-center gap-1 transition-all ${
+                  activeTab === 'profile'
+                    ? 'bg-animex-orange-500 border-animex-orange-500 text-white shadow-md'
+                    : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white'
+                }`}
+                title="Sign In"
+              >
+                <User className="w-3.5 h-3.5" />
+                <span>Sign In</span>
+              </button>
             )}
 
             <button
@@ -366,7 +395,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Mobile Drawer Navigation */}
       {mobileMenuOpen && (
         <div className="lg:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 p-4 space-y-3 animate-in slide-in-from-top duration-200 shadow-2xl max-h-[80vh] overflow-y-auto">
-          {currentUser && (
+          {currentUser ? (
             <button
               onClick={() => {
                 setActiveTab('profile');
@@ -397,6 +426,25 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
               </div>
               <User className="w-4 h-4 shrink-0" />
+            </button>
+          ) : (
+            <button
+              onClick={() => {
+                setActiveTab('profile');
+                setMobileMenuOpen(false);
+              }}
+              className="flex items-center justify-between w-full p-3.5 rounded-2xl bg-gradient-to-r from-animex-orange-500 to-amber-500 text-white shadow-md text-left"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                  <User className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-sm font-black">Sign In / Create Account</div>
+                  <div className="text-[11px] text-orange-100 font-medium">Farmer &amp; Dealer Account Access</div>
+                </div>
+              </div>
+              <ChevronDown className="w-4 h-4 -rotate-90 shrink-0" />
             </button>
           )}
 
