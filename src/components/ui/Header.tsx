@@ -95,7 +95,13 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="hidden xs:inline">{t('tollFree')}: </span>
               <strong>1800-123-4567</strong>
             </a>
-            <a href="mailto:info@animexhealth.com" className="hidden sm:flex items-center gap-1.5 hover:text-animex-orange-500 transition-colors">
+            <a
+              href="https://mail.google.com/mail/?view=cm&fs=1&to=animexanimalhealthcare@gmail.com&su=ANIMEX%20Product%20%2F%20Dealership%20Inquiry"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:flex items-center gap-1.5 hover:text-animex-orange-500 transition-colors"
+              title="Send Email via Gmail"
+            >
               <Mail className="w-3.5 h-3.5 text-animex-green-500" />
               <span>info@animexhealth.com</span>
             </a>

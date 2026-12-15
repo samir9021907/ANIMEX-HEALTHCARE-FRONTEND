@@ -176,7 +176,13 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
             <div className="flex items-center gap-2 min-w-0">
               <Mail className="w-4 h-4 text-animex-blue-500 shrink-0" />
-              <a href={`mailto:${COMPANY_DETAILS.email}`} className="break-all hover:text-white transition-colors">
+              <a
+                href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(COMPANY_DETAILS.email)}&su=${encodeURIComponent('ANIMEX Product / Dealership Inquiry')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="break-all hover:text-white transition-colors"
+                title="Send Email via Gmail"
+              >
                 {COMPANY_DETAILS.email}
               </a>
             </div>
