@@ -442,7 +442,6 @@ export const App: React.FC = () => {
           setSelectedCategory={setSelectedCategory}
           setSelectedAnimal={setSelectedAnimal}
           setSelectedDisease={setSelectedDisease}
-          currentUser={currentUser}
         />
 
       </div>

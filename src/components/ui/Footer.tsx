@@ -4,7 +4,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { isValidEmail, sanitizeEmailInput } from '../../utils/validation';
 import { submitEnquiry } from '../../services/api';
 import { COMPANY_DETAILS } from '../../data/seedData';
-import { Category, CustomerUser, Product } from '../../types';
+import { Category, Product } from '../../types';
 import { 
   Phone, 
   Mail, 
@@ -28,7 +28,6 @@ interface FooterProps {
   setSelectedCategory?: (cat: string) => void;
   setSelectedAnimal?: (animal: string) => void;
   setSelectedDisease?: (disease: string) => void;
-  currentUser?: CustomerUser | null;
 }
 
 export const Footer: React.FC<FooterProps> = ({
@@ -38,7 +37,6 @@ export const Footer: React.FC<FooterProps> = ({
   setSelectedCategory,
   setSelectedAnimal,
   setSelectedDisease,
-  currentUser,
 }) => {
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [emailError, setEmailError] = useState('');
@@ -131,16 +129,6 @@ export const Footer: React.FC<FooterProps> = ({
     { id: 'CAMEL', label: t('animalCAMEL') },
     { id: 'PIG', label: t('animalPIG') },
     { id: 'PET', label: t('animalPET') },
-  ];
-
-  const quickNavLinks = [
-    { id: 'home', label: t('navHome') },
-    { id: 'products', label: t('navProducts') },
-    { id: 'disease-solutions', label: t('navDiseases') },
-    { id: 'dealer-locator', label: t('navDealers') },
-    { id: 'blogs', label: t('navBlogs') },
-    { id: 'contact', label: t('navContact') },
-    { id: 'profile', label: currentUser ? 'My Profile' : 'Sign In / Account' },
   ];
 
   return (
@@ -299,25 +287,6 @@ export const Footer: React.FC<FooterProps> = ({
               <span>WhatsApp Order Desk</span>
             </a>
           </div>
-        </div>
-      </div>
-
-      {/* Quick Navigation Links Bar */}
-      <div className="max-w-7xl mx-auto px-4 py-4 border-b border-slate-800/70 flex flex-wrap items-center justify-center md:justify-between gap-3 text-xs">
-        <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-          Quick Links:
-        </span>
-        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-          {quickNavLinks.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => navigateAndScroll(item.id)}
-              className="text-slate-400 hover:text-animex-orange-400 font-semibold transition-colors"
-            >
-              {item.label}
-            </button>
-          ))}
         </div>
       </div>
 
