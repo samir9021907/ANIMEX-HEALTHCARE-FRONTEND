@@ -435,7 +435,15 @@ export const App: React.FC = () => {
         />
 
         {/* Corporate Brand Footer */}
-        <Footer setActiveTab={setActiveTab} />
+        <Footer
+          setActiveTab={setActiveTab}
+          categories={CATEGORIES as any}
+          products={productsList}
+          setSelectedCategory={setSelectedCategory}
+          setSelectedAnimal={setSelectedAnimal}
+          setSelectedDisease={setSelectedDisease}
+          currentUser={currentUser}
+        />
 
       </div>
     </LanguageProvider>
