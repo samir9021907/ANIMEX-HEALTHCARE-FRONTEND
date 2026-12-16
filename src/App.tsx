@@ -12,7 +12,7 @@ import { ProductDetailModal } from './components/ui/ProductDetailModal';
 import { LanguageProvider } from './context/LanguageContext';
 import { Product, Dealer, Enquiry, CustomerUser, Disease, Blog } from './types';
 import { PRODUCTS, CATEGORIES, DISEASES, DEALERS, BLOGS, TESTIMONIALS, FAQS } from './data/seedData';
-import { fetchProducts, fetchDealers, fetchDiseases, fetchBlogs, submitEnquiry, registerDealer } from './services/api';
+import { fetchProducts, fetchDealers, fetchDiseases, fetchBlogs, submitEnquiry, registerDealer, recordWebsiteVisit } from './services/api';
 import { ArrowLeft } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -22,6 +22,7 @@ export const App: React.FC = () => {
   // On initial load / browser refresh, always reset URL hash back to Home
   useEffect(() => {
     window.history.replaceState({ tab: 'home' }, '', '#/home');
+    recordWebsiteVisit();
   }, []);
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {

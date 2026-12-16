@@ -123,3 +123,37 @@ export const registerDealer = async (dealerData: any) => {
     return null;
   }
 };
+
+export const recordWebsiteVisit = async (): Promise<void> => {
+  try {
+    const now = Date.now();
+    try {
+      const lastPing = Number(sessionStorage.getItem('animex_last_visit_ping') || '0');
+      if (now - lastPing < 5000) return;
+      sessionStorage.setItem('animex_last_visit_ping', String(now));
+    } catch {}
+
+    let visitorId = '';
+    try {
+      visitorId = localStorage.getItem('animex_visitor_id') || '';
+      if (!visitorId) {
+        visitorId = `vis-${now}-${Math.random().toString(36).slice(2, 9)}`;
+        localStorage.setItem('animex_visitor_id', visitorId);
+      }
+    } catch {
+      visitorId = `vis-${now}-${Math.random().toString(36).slice(2, 9)}`;
+    }
+
+    await fetch(`${API_BASE_URL}/analytics/visit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        visitorId,
+        page: window.location.hash || '#/home',
+      }),
+      keepalive: true,
+    });
+  } catch (error) {
+    console.warn('Visit analytics ping skipped:', error);
+  }
+};
