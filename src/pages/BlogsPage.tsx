@@ -54,7 +54,7 @@ export const BlogsPage: React.FC<BlogsPageProps> = ({ blogs }) => {
     <div className="max-w-7xl mx-auto px-4 py-8 space-y-10">
       
       {/* 1. HEADER BANNER */}
-      <div className="bg-[linear-gradient(90deg,#081A33_0%,#0A3260_44%,#EA580C_100%)] text-white p-6 sm:p-12 rounded-3xl shadow-2xl space-y-4 relative overflow-hidden border border-white/10">
+      <div className="bg-gradient-to-br from-animex-blue-900 via-animex-blue-800 to-emerald-900 text-white p-6 sm:p-12 rounded-3xl shadow-2xl space-y-4 relative overflow-hidden border border-animex-blue-700/40">
         <div className="inline-flex items-center gap-2 bg-animex-orange-500/20 text-animex-orange-400 px-3.5 py-1.5 rounded-full text-xs font-black border border-animex-orange-500/30 uppercase tracking-wider">
           <Award className="w-4 h-4" />
           <span>Scientific Livestock Nutrition & Veterinary Insights</span>

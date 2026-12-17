@@ -4,7 +4,9 @@ import { useLanguage } from '../../context/LanguageContext';
 import { isValidEmail, sanitizeEmailInput } from '../../utils/validation';
 import { submitEnquiry } from '../../services/api';
 import { COMPANY_DETAILS } from '../../data/seedData';
-import { Category, Product } from '../../types';
+import { SITE_CONFIG } from '../../config/siteConfig';
+import { downloadFullCatalogPdf } from '../../utils/brochure';
+import { Category, Product, CompanyInfo } from '../../types';
 import { 
   Phone, 
   Mail, 
@@ -18,7 +20,11 @@ import {
   Building2,
   X,
   FileText,
-  ShieldCheck
+  ShieldCheck,
+  Download,
+  Youtube,
+  Instagram,
+  Facebook
 } from 'lucide-react';
 
 interface FooterProps {
@@ -28,6 +34,7 @@ interface FooterProps {
   setSelectedCategory?: (cat: string) => void;
   setSelectedAnimal?: (animal: string) => void;
   setSelectedDisease?: (disease: string) => void;
+  companyInfo?: CompanyInfo;
 }
 
 export const Footer: React.FC<FooterProps> = ({
@@ -37,6 +44,7 @@ export const Footer: React.FC<FooterProps> = ({
   setSelectedCategory,
   setSelectedAnimal,
   setSelectedDisease,
+  companyInfo = COMPANY_DETAILS as CompanyInfo,
 }) => {
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [emailError, setEmailError] = useState('');
@@ -48,6 +56,11 @@ export const Footer: React.FC<FooterProps> = ({
   const navigateAndScroll = (tab: string) => {
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const socialLinks = {
+    ...SITE_CONFIG.socialLinks,
+    ...(companyInfo.socialLinks || {}),
   };
 
   const handleCategoryClick = (categoryName: string) => {
@@ -95,6 +108,18 @@ export const Footer: React.FC<FooterProps> = ({
     setEmailError('');
     setIsSubscribing(true);
     try {
+      const res = await submitEnquiry({
+        name: 'Newsletter Subscriber',
+        phone: 'Website Footer',
+        email: cleanEmail,
+        message: 'FOOTER_NEWSLETTER_SUBSCRIPTION'
+      });
+
+      if (!res || res.success === false) {
+        setEmailError('Could not subscribe right now. Please try again shortly.');
+        return;
+      }
+
       const existing = JSON.parse(localStorage.getItem('animex_newsletter_subscribers') || '[]');
       const alreadyExists = Array.isArray(existing) && existing.some((item: any) => item.email?.toLowerCase() === cleanEmail.toLowerCase());
       if (!alreadyExists) {
@@ -102,18 +127,12 @@ export const Footer: React.FC<FooterProps> = ({
         localStorage.setItem('animex_newsletter_subscribers', JSON.stringify(existing));
       }
 
-      await submitEnquiry({
-        name: 'Newsletter Subscriber',
-        phone: 'Website Footer',
-        email: cleanEmail,
-        message: 'FOOTER_NEWSLETTER_SUBSCRIPTION'
-      });
-
       setSubscribed(true);
       setNewsletterEmail('');
       setTimeout(() => setSubscribed(false), 6000);
     } catch (err) {
       console.error(err);
+      setEmailError('Server unreachable. Please try again.');
     } finally {
       setIsSubscribing(false);
     }
@@ -154,37 +173,120 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
             <div className="flex items-center gap-2 bg-slate-800/80 border border-slate-700 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-slate-300">
               <Building2 className="w-3.5 h-3.5 text-amber-400" />
-              <span>CIN: {COMPANY_DETAILS.cin}</span>
+              <span>CIN: {companyInfo.cin}</span>
             </div>
+            {companyInfo.gstin && (
+              <div className="flex items-center gap-2 bg-slate-800/80 border border-slate-700 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-emerald-300">
+                <span>GSTIN: {companyInfo.gstin}</span>
+              </div>
+            )}
           </div>
 
           <div className="pt-2 text-xs text-slate-400 space-y-1.5">
             <div className="flex items-start gap-2">
               <MapPin className="w-4 h-4 text-animex-orange-500 shrink-0 mt-0.5" />
-              <span>0208/RVN Bahadurpur, Kopargaon, Dist. Ahmednagar - 423605, Maharashtra, India</span>
+              <span>{companyInfo.address}</span>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <Phone className="w-4 h-4 text-animex-green-500 shrink-0" />
-              <span>{t('tollFree')}:</span>
-              <a href={`tel:+91${COMPANY_DETAILS.phone}`} className="hover:text-white transition-colors font-semibold">
-                +91 {COMPANY_DETAILS.phone}
-              </a>
-              <span>/</span>
-              <a href="tel:18001234567" className="hover:text-white transition-colors font-semibold">
-                {COMPANY_DETAILS.tollFree}
+              <span>Helpline:</span>
+              <a
+                href={`tel:+91${(companyInfo.phone || '8999323908').replace(/\D/g, '').slice(-10)}`}
+                className="hover:text-white transition-colors font-semibold"
+              >
+                +91 {(companyInfo.phone || '8999323908').replace(/^\+?91\s*/, '')}
               </a>
             </div>
             <div className="flex items-center gap-2 min-w-0">
               <Mail className="w-4 h-4 text-animex-blue-500 shrink-0" />
               <a
-                href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(COMPANY_DETAILS.email)}&su=${encodeURIComponent('ANIMEX Product / Dealership Inquiry')}`}
+                href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(companyInfo.email)}&su=${encodeURIComponent('ANIMEX Product / Dealership Inquiry')}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="break-all hover:text-white transition-colors"
                 title="Send Email via Gmail"
               >
-                {COMPANY_DETAILS.email}
+                {companyInfo.email}
               </a>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => navigateAndScroll('about')}
+                className="text-[11px] font-bold text-sky-300 hover:underline"
+              >
+                About ANIMEX →
+              </button>
+              <span className="text-slate-600">•</span>
+              <a
+                href={socialLinks.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[11px] font-bold text-emerald-300 hover:underline"
+              >
+                Google Maps Location →
+              </a>
+            </div>
+            <div className="pt-2 space-y-2">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                Connect &amp; Follow Us
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={`https://wa.me/91${(companyInfo.phone || '8999323908').replace(/\D/g, '').slice(-10)}?text=Hello%20ANIMEX%20Animal%20Health%20Care,%20I%20would%20like%20to%20connect.`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-[11px] font-bold transition-colors"
+                  title="Chat with ANIMEX on WhatsApp"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>WhatsApp</span>
+                </a>
+                {socialLinks.instagram && (
+                  <a
+                    href={socialLinks.instagram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-pink-600 text-slate-200 hover:text-white border border-slate-700 text-[11px] font-bold transition-colors"
+                    title="ANIMEX Instagram"
+                  >
+                    <Instagram className="w-3.5 h-3.5" />
+                    <span>Instagram</span>
+                  </a>
+                )}
+                {socialLinks.facebook && (
+                  <a
+                    href={socialLinks.facebook}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white border border-slate-700 text-[11px] font-bold transition-colors"
+                    title="ANIMEX Facebook"
+                  >
+                    <Facebook className="w-3.5 h-3.5" />
+                    <span>Facebook</span>
+                  </a>
+                )}
+                {socialLinks.youtube && (
+                  <a
+                    href={socialLinks.youtube}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white border border-slate-700 text-[11px] font-bold transition-colors"
+                    title="ANIMEX YouTube Channel"
+                  >
+                    <Youtube className="w-3.5 h-3.5" />
+                    <span>YouTube</span>
+                  </a>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => downloadFullCatalogPdf(products, companyInfo)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-animex-blue-600 text-slate-200 hover:text-white text-[11px] font-bold border border-slate-700 transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Download Catalog PDF</span>
+              </button>
             </div>
           </div>
         </div>
@@ -268,7 +370,7 @@ export const Footer: React.FC<FooterProps> = ({
             {subscribed ? (
               <div className="bg-emerald-500/20 border border-emerald-500/50 text-emerald-400 p-3 rounded-xl text-xs font-bold flex items-center gap-2 animate-in fade-in duration-200">
                 <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-                <span>✓ Subscribed successfully! (ANIMEX अपडेट्ससाठी ई-मेल नोंदवला गेला आहे)</span>
+                <span>✓ Subscribed successfully! You will now receive ANIMEX product &amp; catalog updates.</span>
               </div>
             ) : null}
           </form>
@@ -284,7 +386,7 @@ export const Footer: React.FC<FooterProps> = ({
             </button>
 
             <a
-              href={`https://wa.me/91${COMPANY_DETAILS.phone}?text=Hello%20ANIMEX%20Team,%20I%20want%20product%20and%20dealership%20details.`}
+              href={`https://wa.me/91${(companyInfo.phone || '8999323908').replace(/\D/g, '').slice(-10)}?text=Hello%20ANIMEX%20Team,%20I%20want%20product%20and%20dealership%20details.`}
               target="_blank"
               rel="noopener noreferrer"
               className="w-full bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold py-2.5 px-4 rounded-xl transition-all flex items-center justify-center gap-2"
@@ -348,32 +450,44 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
 
             {legalModal === 'privacy' ? (
-              <div className="text-xs text-slate-300 space-y-2.5 leading-relaxed">
+              <div className="text-xs text-slate-300 space-y-2.5 leading-relaxed max-h-[60vh] overflow-y-auto pr-1">
+                <p className="text-[11px] text-slate-400 font-semibold">Effective Date: 01 June 2026</p>
                 <p>
-                  <strong className="text-white">{COMPANY_DETAILS.name}</strong> (CIN: {COMPANY_DETAILS.cin}) respects
-                  farmer, veterinary doctor, and dealer privacy.
+                  <strong className="text-white">{companyInfo.name}</strong> (CIN: {companyInfo.cin}) respects
+                  farmer, veterinary practitioner, and dealer privacy under applicable Indian data protection laws.
                 </p>
                 <p>
-                  Contact details submitted through Product Inquiries, Dealer Network applications, or Newsletter forms
-                  (Name, Mobile Number, Email, District) are used strictly to share product specifications, quotations,
-                  and authorized dealer support.
+                  <strong>1. Information Collected:</strong> Contact details voluntarily submitted via Product Inquiries,
+                  Dealer Registration, Product Reviews, or Newsletter forms (Name, Mobile Number, Email, District/Address).
+                  Saved favorites and language preferences are stored locally in your browser via <code>localStorage</code>.
                 </p>
                 <p>
-                  For data updates or removal requests, contact{' '}
-                  <strong className="text-white">{COMPANY_DETAILS.email}</strong> or call +91 {COMPANY_DETAILS.phone}.
+                  <strong>2. Purpose &amp; Sharing:</strong> Submitted information is used strictly to provide veterinary
+                  product guidance, commercial quotations, and authorized distributor onboarding. We do not sell or rent
+                  personal contact data to third parties.
+                </p>
+                <p>
+                  <strong>3. Grievance &amp; Data Requests:</strong> For data correction or deletion requests, contact our
+                  Grievance Desk at <strong className="text-white">{companyInfo.email}</strong> or +91 {(companyInfo.phone || '8999323908').replace(/^\+?91\s*/, '')}.
                 </p>
               </div>
             ) : (
-              <div className="text-xs text-slate-300 space-y-2.5 leading-relaxed">
+              <div className="text-xs text-slate-300 space-y-2.5 leading-relaxed max-h-[60vh] overflow-y-auto pr-1">
+                <p className="text-[11px] text-slate-400 font-semibold">Effective Date: 01 June 2026</p>
                 <p>
-                  <strong className="text-white">Veterinary Usage Disclaimer:</strong> ANIMEX formulations are specialized
-                  veterinary feed supplements &amp; nutritional preparations. Always follow label dosage guidelines or
-                  consult a registered veterinary practitioner for clinical conditions.
+                  <strong className="text-white">1. Veterinary Usage Disclaimer:</strong> ANIMEX formulations are
+                  veterinary feed supplements &amp; nutritional preparations for animal use only (not for human use).
+                  Follow label dosage directions or consult a registered veterinary practitioner for clinical conditions.
                 </p>
                 <p>
-                  <strong className="text-white">Commercial Quotations &amp; Supply:</strong> Official prices, bulk
-                  schemes, and dispatch terms are confirmed exclusively via authorized company quotations issued from our
-                  Kopargaon, Maharashtra headquarters.
+                  <strong className="text-white">2. Commercial Quotations &amp; Supply:</strong> Final dealer rates,
+                  GST invoicing, schemes, and dispatch terms are valid solely through official written quotations issued
+                  from our Kopargaon, Maharashtra headquarters.
+                </p>
+                <p>
+                  <strong className="text-white">3. Intellectual Property &amp; Jurisdiction:</strong> Brand names,
+                  SKUs, and technical brochures belong to {companyInfo.name}. Any disputes shall be subject to the
+                  jurisdiction of courts in Kopargaon / Ahmednagar, Maharashtra, India.
                 </p>
               </div>
             )}

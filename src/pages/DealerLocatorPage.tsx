@@ -46,6 +46,7 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
   const [address, setAddress] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [regError, setRegError] = useState('');
   const [regSuccess, setRegSuccess] = useState(false);
 
   // Approved dealers only on public directory
@@ -117,8 +118,9 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
     if (!validateForm()) return;
 
     setIsSubmitting(true);
+    setRegError('');
     try {
-      await onRegisterDealer({
+      const res = await onRegisterDealer({
         firmName: firmName.trim(),
         contactName: contactName.trim(),
         phone: formatIndianPhone(phone),
@@ -127,6 +129,11 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
         state: state.trim(),
         address: address.trim()
       });
+
+      if (!res || res.success === false) {
+        setRegError(res?.message || 'Could not submit application right now. Please try again or contact WhatsApp.');
+        return;
+      }
 
       setRegSuccess(true);
       setTimeout(() => {
@@ -141,6 +148,8 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
         setAddress('');
         setErrors({});
       }, 3000);
+    } catch {
+      setRegError('Server unreachable. Please try again or contact us on WhatsApp.');
     } finally {
       setIsSubmitting(false);
     }
@@ -150,11 +159,11 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
     <div className="max-w-7xl mx-auto px-4 py-8 space-y-10">
 
       {/* Header Banner */}
-      <div className="bg-[linear-gradient(90deg,#081A33_0%,#0A3260_44%,#EA580C_100%)] p-6 sm:p-12 rounded-3xl text-white shadow-xl border border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="bg-gradient-to-br from-animex-blue-900 via-animex-blue-800 to-emerald-900 p-6 sm:p-12 rounded-3xl text-white shadow-xl border border-animex-blue-700/40 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
           <div className="inline-flex items-center gap-2 bg-animex-green-500/20 text-animex-green-400 px-3 py-1 rounded-full text-xs font-bold border border-animex-green-500/30">
             <MapPin className="w-4 h-4" />
-            <span>1,000+ Stockists Nationwide</span>
+            <span>Pan-India Veterinary Network • {approvedDealers.length} Active Hubs</span>
           </div>
           <h1 className="text-2xl sm:text-4xl font-black font-sans">
             ANIMEX Authorized Dealer Network
@@ -544,6 +553,9 @@ export const DealerLocatorPage: React.FC<DealerLocatorPageProps> = ({ dealers, o
                 >
                   {isSubmitting ? 'Submitting Application...' : 'Submit Application'}
                 </button>
+                {regError && (
+                  <p className="text-[11px] text-rose-500 font-semibold text-center">{regError}</p>
+                )}
               </form>
             )}
 

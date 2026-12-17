@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Product, Category, Disease, Testimonial, Blog } from '../types';
+import { Product, Category, Disease, Testimonial, Blog, CompanyInfo } from '../types';
 import { useLanguage } from '../context/LanguageContext';
+import { SITE_CONFIG } from '../config/siteConfig';
+import { getProductWhatsAppUrl, downloadFullCatalogPdf } from '../utils/brochure';
 import { 
   ShieldCheck, 
   Sparkles, 
@@ -31,12 +33,16 @@ interface HomePageProps {
   diseases: Disease[];
   testimonials: Testimonial[];
   blogs: Blog[];
+  dealersCount?: number;
+  companyInfo: CompanyInfo;
   setActiveTab: (tab: string) => void;
   setSelectedCategory: (cat: string) => void;
   setSelectedAnimal: (animal: string) => void;
   setSelectedDisease: (disease: string) => void;
   onOpenProductModal: (product: Product) => void;
   onOpenDealerRegistration?: () => void;
+  wishlist?: string[];
+  onToggleWishlist?: (product: Product) => boolean;
 }
 
 export const HomePage: React.FC<HomePageProps> = ({
@@ -45,12 +51,16 @@ export const HomePage: React.FC<HomePageProps> = ({
   diseases,
   testimonials,
   blogs,
+  dealersCount = 2,
+  companyInfo,
   setActiveTab,
   setSelectedCategory,
   setSelectedAnimal,
   setSelectedDisease,
   onOpenProductModal,
-  onOpenDealerRegistration
+  onOpenDealerRegistration,
+  wishlist = [],
+  onToggleWishlist
 }) => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const { t } = useLanguage();
@@ -59,20 +69,20 @@ export const HomePage: React.FC<HomePageProps> = ({
     {
       title: "Pioneering Veterinary Healthcare & Livestock Nutrition",
       subtitle: "ANIMEX CAL-GOLD & CHELATED MINERAL MIXTURES",
-      description: "Empowering 10,000+ dairy farmers, poultry integrators, and goat breeders with high bio-availability veterinary formulations engineered for peak yield & vitality.",
+      description: "Empowering dairy farmers, poultry integrators, and goat breeders across India with high bio-availability veterinary formulations engineered for peak yield & vitality.",
       badge: "ISO 9001:2015 & GMP CERTIFIED",
-      bgGradient: "from-animex-blue-900 via-animex-blue-800 to-slate-900",
-      image: "https://images.unsplash.com/photo-1527153857715-3908f2bae5e8?auto=format&fit=crop&w=1200&q=80",
-      ctaPrimary: "Explore 50+ Products",
-      ctaSecondary: "Find Nearby Dealer"
+      bgGradient: "from-animex-blue-900 via-animex-blue-800 to-emerald-900",
+      image: SITE_CONFIG.heroImages.slide1,
+      ctaPrimary: `Explore ${products.length} Formulations`,
+      ctaSecondary: "Find Authorized Dealer"
     },
     {
       title: "Advanced Chelated Minerals & Herbal Galactagogues",
       subtitle: "MAXIMIZE DAILY MILK FAT & SNF PERCENTAGE",
       description: "Formula enriched with organic amino-acid chelated Copper, Zinc, Cobalt, Shatavari, and Jivanti for complete reproductive and metabolic health.",
       badge: "CLINICALLY TESTED FORMULATION",
-      bgGradient: "from-slate-900 via-animex-blue-900 to-emerald-950",
-      image: "https://images.unsplash.com/photo-1500595046743-cd271d694d30?auto=format&fit=crop&w=1200&q=80",
+      bgGradient: "from-animex-blue-900 via-sky-900 to-emerald-900",
+      image: SITE_CONFIG.heroImages.slide2,
       ctaPrimary: "View Milk Boosters",
       ctaSecondary: "Disease Solutions"
     },
@@ -80,19 +90,19 @@ export const HomePage: React.FC<HomePageProps> = ({
       title: "Herbal Liver Tonics & Rumen Microflora Activators",
       subtitle: "ZERO CHEMICAL RESIDUE • RAPID RECOVERY",
       description: "Protecting cattle, buffalo, poultry, and small ruminants against toxin stress, bloat, and seasonal anorexia with 100% natural bio-buffers.",
-      badge: "TRUSTED BY VETERINARY SURGEONS",
-      bgGradient: "from-slate-900 via-emerald-950 to-animex-blue-900",
-      image: "https://images.unsplash.com/photo-1500595046743-cd271d694d30?auto=format&fit=crop&w=1200&q=80",
+      badge: "TRUSTED BY VETERINARY PRACTITIONERS",
+      bgGradient: "from-emerald-900 via-animex-blue-900 to-slate-900",
+      image: SITE_CONFIG.heroImages.slide3,
       ctaPrimary: "Gut & Liver Care",
       ctaSecondary: "Dealer Registration"
     },
     {
       title: "MILKYMEX-DS™ Chelated Mineral & Vitamin Powder",
-      subtitle: "संतुलित पोषण, स्वस्थ पशु, अधिक दूध, अधिक लाभ!",
+      subtitle: "BALANCED NUTRITION • HEALTHIER LIVESTOCK • HIGHER DAIRY PROFITABILITY",
       description: "Organic chelated minerals, vitamins, probiotics & Shatavari extract for peak milk fat, SNF, bone strength, fertility & digestion.",
       badge: "PREMIUM QUALITY RESULTS • 25KG PACK",
-      bgGradient: "from-emerald-950 via-slate-900 to-animex-blue-900",
-      image: "/images/milkymex-ds.jpg",
+      bgGradient: "from-emerald-900 via-animex-blue-900 to-animex-blue-800",
+      image: SITE_CONFIG.heroImages.slide4,
       ctaPrimary: "Explore Milkymex-DS",
       ctaSecondary: "Inquire on WhatsApp"
     }
@@ -250,10 +260,10 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div
             onClick={() => setActiveTab('products')}
             className="space-y-1 cursor-pointer group hover:scale-105 transition-all p-2.5 sm:p-3 rounded-2xl border border-slate-100 dark:border-slate-800/80 lg:border-0"
-            title="Click to view all 50+ products"
+            title="Click to view all formulations"
           >
             <div className="text-2xl sm:text-3xl lg:text-4xl font-black text-animex-blue-600 dark:text-sky-400 font-sans group-hover:text-animex-orange-500 transition-colors">
-              50+
+              {products.length}+
             </div>
             <div className="text-[11px] sm:text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider group-hover:text-slate-900 dark:group-hover:text-white">
               {t('formulationsCount')}
@@ -269,45 +279,45 @@ export const HomePage: React.FC<HomePageProps> = ({
             title="Click to find authorized dealers"
           >
             <div className="text-2xl sm:text-3xl lg:text-4xl font-black text-animex-orange-500 font-sans group-hover:text-animex-blue-600 transition-colors">
-              1,000+
+              Pan-India
             </div>
             <div className="text-[11px] sm:text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider group-hover:text-slate-900 dark:group-hover:text-white">
-              {t('dealersNationwide')}
+              {dealersCount} Active Distribution Hubs
             </div>
             <div className="text-[10px] font-extrabold text-animex-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">
-              Find Dealers →
+              Find / Apply Dealer →
             </div>
           </div>
 
           <div
-            onClick={() => setActiveTab('contact')}
+            onClick={() => setActiveTab('about')}
             className="space-y-1 cursor-pointer group hover:scale-105 transition-all p-2.5 sm:p-3 rounded-2xl border border-slate-100 dark:border-slate-800/80 lg:border-0"
-            title="Click to see farmer reviews & contact"
+            title="View ROC Pune corporate registration & quality details"
           >
             <div className="text-2xl sm:text-3xl lg:text-4xl font-black text-animex-green-600 dark:text-emerald-400 font-sans group-hover:text-animex-orange-500 transition-colors">
-              10,000+
+              100%
             </div>
             <div className="text-[11px] sm:text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider group-hover:text-slate-900 dark:group-hover:text-white">
-              {t('farmersServed')}
+              Residue-Free &amp; Lab Tested
             </div>
             <div className="text-[10px] font-extrabold text-animex-green-600 opacity-0 group-hover:opacity-100 transition-opacity">
-              Contact Us →
+              About ANIMEX →
             </div>
           </div>
 
           <div
-            onClick={() => setActiveTab('products')}
+            onClick={() => setActiveTab('about')}
             className="space-y-1 cursor-pointer group hover:scale-105 transition-all p-2.5 sm:p-3 rounded-2xl border border-slate-100 dark:border-slate-800/80 lg:border-0"
-            title="Click to check quality formulations"
+            title="Click to check quality certifications"
           >
             <div className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 dark:text-white font-sans group-hover:text-animex-blue-600 transition-colors">
-              99.8%
+              ISO &amp; GMP
             </div>
             <div className="text-[11px] sm:text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider group-hover:text-slate-900 dark:group-hover:text-white">
               {t('qualityAssurance')}
             </div>
             <div className="text-[10px] font-extrabold text-animex-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">
-              GMP Certified →
+              View Certifications →
             </div>
           </div>
 
@@ -461,14 +471,28 @@ export const HomePage: React.FC<HomePageProps> = ({
             {products.slice(0, 4).map((product) => (
               <div
                 key={product.id}
-                className="bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-md hover:shadow-xl transition-all flex flex-col justify-between group"
+                className="bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-md hover:shadow-xl transition-all flex flex-col justify-between group relative"
               >
+                {onToggleWishlist && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleWishlist(product)}
+                    className="absolute top-3 right-3 z-10 p-2 rounded-full bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-rose-500 transition-colors shadow-sm"
+                    title={wishlist.includes(product.id) ? 'Remove from Favorites' : 'Save to Favorites'}
+                  >
+                    <Heart className={`w-4 h-4 ${wishlist.includes(product.id) ? 'fill-rose-500 text-rose-500' : ''}`} />
+                  </button>
+                )}
+
                 <div>
-                  <div className="h-48 overflow-hidden relative">
+                  <div
+                    onClick={() => onOpenProductModal(product)}
+                    className="h-52 overflow-hidden relative bg-white border-b border-slate-100 dark:border-slate-800 p-2 flex items-center justify-center cursor-pointer"
+                  >
                     <img
                       src={product.image}
                       alt={product.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-500"
                     />
                     <span className="absolute top-3 left-3 bg-animex-blue-600 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-full shadow-md">
                       {product.category}
@@ -476,15 +500,25 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </div>
 
                   <div className="p-5 space-y-2">
-                    <div className="flex flex-wrap gap-1">
-                      {product.targetAnimals.map((animal) => (
-                        <span key={animal} className="text-[9px] font-extrabold uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md">
-                          {animal}
-                        </span>
-                      ))}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap gap-1">
+                        {product.targetAnimals.slice(0, 3).map((animal) => (
+                          <span key={animal} className="text-[9px] font-extrabold uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md">
+                            {animal}
+                          </span>
+                        ))}
+                      </div>
+                      <div className="inline-flex items-center gap-1 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-md text-[10px] font-black shrink-0">
+                        <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                        <span>{(product.rating || 5).toFixed(1)}</span>
+                        <span className="text-slate-400 font-semibold">({product.reviewCount || 1})</span>
+                      </div>
                     </div>
 
-                    <h3 className="text-sm font-black text-slate-900 dark:text-white line-clamp-2 group-hover:text-animex-orange-500 transition-colors">
+                    <h3
+                      onClick={() => onOpenProductModal(product)}
+                      className="text-sm font-black text-slate-900 dark:text-white line-clamp-2 group-hover:text-animex-blue-600 cursor-pointer transition-colors"
+                    >
                       {product.title}
                     </h3>
 
@@ -495,6 +529,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </div>
 
                 <div className="p-5 pt-0 space-y-2">
+                  {product.mrp && (
+                    <div className="text-xs font-black text-animex-green-700 dark:text-emerald-400">
+                      MRP: {product.mrp}
+                    </div>
+                  )}
                   <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                     Available in: <strong>{product.variants.join(', ')}</strong>
                   </div>
@@ -507,7 +546,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       Quick View
                     </button>
                     <a
-                      href={`https://wa.me/918999323908?text=I%20am%20interested%20in%20${encodeURIComponent(product.title)}`}
+                      href={getProductWhatsAppUrl(product, undefined, companyInfo.phone)}
                       target="_blank"
                       rel="noreferrer"
                       className="p-2 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-xl hover:bg-emerald-600 hover:text-white transition-colors"
@@ -521,13 +560,21 @@ export const HomePage: React.FC<HomePageProps> = ({
             ))}
           </div>
 
-          <div className="text-center mt-10">
+          <div className="text-center mt-10 flex flex-wrap items-center justify-center gap-3">
             <button
               onClick={() => setActiveTab('products')}
-              className="bg-animex-orange-500 hover:bg-animex-orange-600 text-white font-extrabold px-8 py-3.5 rounded-2xl shadow-lg transition-all text-xs uppercase tracking-wider inline-flex items-center gap-2"
+              className="bg-animex-blue-600 hover:bg-animex-blue-700 text-white font-extrabold px-8 py-3.5 rounded-2xl shadow-lg transition-all text-xs uppercase tracking-wider inline-flex items-center gap-2"
             >
-              <span>Explore All 50+ Products</span>
+              <span>Explore All {products.length} Veterinary Products</span>
               <ArrowRight className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => downloadFullCatalogPdf(products, companyInfo)}
+              className="bg-white dark:bg-slate-800 hover:bg-slate-50 text-animex-blue-700 dark:text-sky-300 border border-slate-300 dark:border-slate-700 font-extrabold px-6 py-3.5 rounded-2xl shadow-sm transition-all text-xs uppercase tracking-wider inline-flex items-center gap-2"
+            >
+              <Download className="w-4 h-4" />
+              <span>Download Full Catalog (PDF)</span>
             </button>
           </div>
         </div>
@@ -671,37 +718,37 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {/* 8. FARMER TESTIMONIALS */}
-      <section className="bg-slate-900 text-white py-14">
+      <section className="bg-animex-blue-50/70 dark:bg-slate-900 border-y border-slate-200 dark:border-slate-800 py-14">
         <div className="max-w-7xl mx-auto px-4">
           <div className="text-center space-y-3 mb-10">
-            <span className="text-xs font-extrabold uppercase tracking-widest text-animex-orange-400 bg-animex-orange-500/20 px-3 py-1 rounded-full">
+            <span className="text-xs font-extrabold uppercase tracking-widest text-animex-blue-700 dark:text-amber-400 bg-white dark:bg-amber-500/15 border border-animex-blue-100 dark:border-amber-500/30 px-3 py-1 rounded-full">
               Voice of Dairy Farmers
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black font-sans text-white">
-              Trusted Across India's Dairy & Poultry Belts
+            <h2 className="text-2xl sm:text-3xl font-black font-sans text-slate-900 dark:text-white">
+              Trusted Across Dairy &amp; Livestock Farms
             </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {testimonials.map((tst) => (
-              <div key={tst.id} className="bg-slate-800/80 p-6 rounded-3xl border border-slate-700 space-y-4 flex flex-col justify-between">
+              <div key={tst.id} className="bg-white dark:bg-slate-800/80 p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4 flex flex-col justify-between">
                 <div className="space-y-3">
-                  <div className="flex items-center gap-1 text-amber-400">
+                  <div className="flex items-center gap-1 text-amber-500">
                     {[...Array(tst.rating)].map((_, i) => (
                       <Star key={i} className="w-4 h-4 fill-current" />
                     ))}
                   </div>
-                  <p className="text-xs text-slate-300 italic leading-relaxed">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 italic leading-relaxed">
                     "{tst.comment}"
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-slate-700/60 flex items-center justify-between text-xs">
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between text-xs">
                   <div>
-                    <h4 className="font-extrabold text-white">{tst.farmerName}</h4>
-                    <span className="text-[11px] text-animex-orange-400">{tst.location}</span>
+                    <h4 className="font-extrabold text-slate-900 dark:text-white">{tst.farmerName}</h4>
+                    <span className="text-[11px] text-animex-blue-600 dark:text-amber-400 font-semibold">{tst.location}</span>
                   </div>
-                  <span className="text-[10px] text-slate-400 bg-slate-900 px-2 py-1 rounded-md">
+                  <span className="text-[10px] text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 px-2.5 py-1 rounded-md font-bold">
                     {tst.animalType}
                   </span>
                 </div>
@@ -783,13 +830,13 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 10. CALL TO ACTION FOOTER BANNER */}
       <section className="max-w-7xl mx-auto px-4">
-        <div className="bg-gradient-to-r from-animex-blue-900 via-animex-blue-800 to-animex-orange-600 rounded-3xl p-6 sm:p-12 text-white shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="bg-gradient-to-r from-animex-blue-800 via-animex-blue-700 to-emerald-700 rounded-3xl p-6 sm:p-12 text-white shadow-xl relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2 relative z-10 max-w-2xl">
             <h2 className="text-xl sm:text-3xl font-black font-sans">
               Expand Your Business with ANIMEX Dealer Network
             </h2>
-            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-              Join 1,000+ successful stockists, agricultural co-operatives, and veterinary shops across India. Attractive margins & complete promotional support provided.
+            <p className="text-xs sm:text-sm text-sky-100 leading-relaxed">
+              Partner with ANIMEX Animal Health Care for veterinary medical stores, feed shops, and agricultural co-operatives across India. Attractive dealer margins &amp; technical support provided.
             </p>
           </div>
 
@@ -807,7 +854,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               Apply for Dealership
             </button>
             <a
-              href="https://wa.me/918999323908?text=Hello%20ANIMEX,%20I%20want%20to%20apply%20for%20dealership%20and%20product%20distribution."
+              href={`https://wa.me/91${(companyInfo.phone || '8999323908').replace(/\D/g, '').slice(-10)}?text=Hello%20ANIMEX,%20I%20want%20to%20apply%20for%20dealership%20and%20product%20distribution.`}
               target="_blank"
               rel="noreferrer"
               className="bg-animex-orange-500 hover:bg-animex-orange-600 text-white font-black px-4 sm:px-5 py-3.5 rounded-2xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md hover:scale-105 text-center"

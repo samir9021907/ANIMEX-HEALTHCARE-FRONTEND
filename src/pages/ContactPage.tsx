@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { FAQ } from '../types';
-import { COMPANY_DETAILS } from '../data/seedData';
+import { FAQ, CompanyInfo } from '../types';
+import { SITE_CONFIG } from '../config/siteConfig';
 import { useLanguage } from '../context/LanguageContext';
 import {
   sanitizeAlphaText,
@@ -29,10 +29,11 @@ import {
 
 interface ContactPageProps {
   faqs: FAQ[];
-  onSubmitEnquiry: (data: any) => void;
+  companyInfo: CompanyInfo;
+  onSubmitEnquiry: (data: any) => Promise<any> | any;
 }
 
-export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry }) => {
+export const ContactPage: React.FC<ContactPageProps> = ({ faqs, companyInfo, onSubmitEnquiry }) => {
   const { t } = useLanguage();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -40,10 +41,14 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
   const [district, setDistrict] = useState('');
   const [message, setMessage] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [activeFaq, setActiveFaq] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const rawPhone = (companyInfo.phone || '8999323908').replace(/^\+?91\s*/, '');
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const newErrors: Record<string, string> = {};
 
@@ -63,23 +68,31 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
     setErrors(newErrors);
     if (Object.keys(newErrors).length > 0) return;
 
-    onSubmitEnquiry({
-      name: name.trim(),
-      phone: formatIndianPhone(phone),
-      email: email.trim(),
-      district: district.trim(),
-      message: message.trim()
-    });
-    setSubmitted(true);
-    setTimeout(() => {
-      setSubmitted(false);
-      setName('');
-      setPhone('');
-      setEmail('');
-      setDistrict('');
-      setMessage('');
-      setErrors({});
-    }, 4000);
+    setSubmitting(true);
+    setSubmitError('');
+    try {
+      await onSubmitEnquiry({
+        name: name.trim(),
+        phone: formatIndianPhone(phone),
+        email: email.trim(),
+        district: district.trim(),
+        message: message.trim()
+      });
+      setSubmitted(true);
+      setTimeout(() => {
+        setSubmitted(false);
+        setName('');
+        setPhone('');
+        setEmail('');
+        setDistrict('');
+        setMessage('');
+        setErrors({});
+      }, 4500);
+    } catch {
+      setSubmitError('Could not reach server. Please try again or contact us directly on WhatsApp.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -107,7 +120,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
               <span>ROC Pune Registered Private Limited Company</span>
             </div>
             <h2 className="text-lg sm:text-xl font-black text-white font-sans break-all">
-              CIN: {COMPANY_DETAILS.cin}
+              CIN: {companyInfo.cin}
             </h2>
           </div>
 
@@ -116,7 +129,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
               Status: Active
             </span>
             <span className="bg-blue-500/20 text-blue-300 px-3 py-1.5 rounded-xl border border-blue-500/30 font-bold">
-              Inc: 26 May 2026
+              Inc: {companyInfo.incorporationDate}
             </span>
           </div>
         </div>
@@ -128,7 +141,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
               <Users className="w-4 h-4 text-animex-orange-400" />
               <span>Board of Directors</span>
             </div>
-            {COMPANY_DETAILS.directors.map((dir: any, idx: number) => (
+            {companyInfo.directors.map((dir: any, idx: number) => (
               <div key={idx} className="space-y-0.5 border-t border-slate-700/50 pt-1.5 first:border-t-0 first:pt-0">
                 <div className="font-bold text-white">{dir.name}</div>
                 <div className="text-[10px] text-slate-400">DIN: {dir.din} ({dir.designation})</div>
@@ -143,10 +156,11 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
               <span>Registration & Capital</span>
             </div>
             <div className="space-y-1 text-[11px]">
-              <div>ROC: <strong>{COMPANY_DETAILS.roc}</strong></div>
-              <div>Class: <strong>Private Non-Govt Company</strong></div>
-              <div>Activity: <strong>Pharma Wholesale & Medical Goods</strong></div>
-              <div>Authorised Capital: <strong>{COMPANY_DETAILS.authorisedCapital}</strong></div>
+              <div>ROC: <strong>{companyInfo.roc}</strong></div>
+              <div>Class: <strong>{companyInfo.classOfCompany}</strong></div>
+              <div>Activity: <strong>{companyInfo.activity}</strong></div>
+              {companyInfo.gstin && <div>GSTIN: <strong>{companyInfo.gstin}</strong></div>}
+              <div>Authorised Capital: <strong>{companyInfo.authorisedCapital}</strong></div>
             </div>
           </div>
 
@@ -157,8 +171,17 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
               <span>Official Registered Office</span>
             </div>
             <p className="text-[11px] leading-relaxed text-slate-300">
-              {COMPANY_DETAILS.address}
+              {companyInfo.address}
             </p>
+            <a
+              href={SITE_CONFIG.socialLinks.googleMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-300 hover:underline pt-1"
+            >
+              <MapPin className="w-3 h-3" />
+              <span>Open in Google Maps →</span>
+            </a>
           </div>
         </div>
       </div>
@@ -179,19 +202,22 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
               <div className="flex items-start gap-3">
                 <MapPin className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
                 <span>
-                  <strong>{COMPANY_DETAILS.name}</strong><br />
-                  0208/RVN Havaldar Mala, Bahadurpur, Kopargaon Jawalke, Dist. Ahmednagar - 423605, Maharashtra, India
+                  <strong>{companyInfo.name}</strong><br />
+                  {companyInfo.address}
                 </span>
               </div>
 
               <div className="flex items-center gap-3">
                 <PhoneCall className="w-4 h-4 text-animex-orange-500 shrink-0" />
-                <span>Helpline: <strong>+91 {COMPANY_DETAILS.phone} / {COMPANY_DETAILS.tollFree}</strong></span>
+                <span>
+                  Helpline: <strong>+91 {rawPhone}</strong>
+                  {companyInfo.tollFree && companyInfo.tollFree !== `+91 ${rawPhone}` ? ` / ${companyInfo.tollFree}` : ''}
+                </span>
               </div>
 
               <div className="flex items-center gap-3 min-w-0">
                 <Mail className="w-4 h-4 text-animex-green-500 shrink-0" />
-                <span className="break-all">{COMPANY_DETAILS.email}</span>
+                <span className="break-all">{companyInfo.email}</span>
               </div>
             </div>
           </div>
@@ -205,12 +231,12 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
               Connect directly with our directors & veterinary team on WhatsApp for instant dealership or bulk product queries.
             </p>
             <a
-              href={`https://wa.me/91${COMPANY_DETAILS.phone}?text=Hello%20ANIMEX,%20I%20have%20a%20corporate%20inquiry`}
+              href={`https://wa.me/91${rawPhone.replace(/\D/g, '')}?text=Hello%20ANIMEX,%20I%20have%20a%20corporate%20inquiry`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center justify-center gap-2 bg-white text-emerald-800 hover:bg-emerald-50 font-black text-xs px-4 py-2.5 rounded-xl shadow transition-colors w-full sm:w-auto"
             >
-              <span>Chat on WhatsApp (+91 {COMPANY_DETAILS.phone})</span>
+              <span>Chat on WhatsApp (+91 {rawPhone})</span>
             </a>
           </div>
 
@@ -351,12 +377,17 @@ export const ContactPage: React.FC<ContactPageProps> = ({ faqs, onSubmitEnquiry 
                 )}
               </div>
 
+              {submitError && (
+                <p className="text-xs text-rose-500 font-semibold">{submitError}</p>
+              )}
+
               <button
                 type="submit"
-                className="w-full bg-animex-blue-600 hover:bg-animex-blue-700 text-white font-extrabold text-xs py-3 rounded-xl shadow-lg transition-colors flex items-center justify-center gap-2"
+                disabled={submitting}
+                className="w-full bg-animex-blue-600 hover:bg-animex-blue-700 disabled:opacity-60 text-white font-extrabold text-xs py-3 rounded-xl shadow-lg transition-colors flex items-center justify-center gap-2"
               >
                 <Send className="w-4 h-4" />
-                <span>Send Message</span>
+                <span>{submitting ? 'Sending...' : 'Send Message'}</span>
               </button>
             </form>
           )}

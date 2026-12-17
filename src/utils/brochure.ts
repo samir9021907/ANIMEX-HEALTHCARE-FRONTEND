@@ -1,141 +1,266 @@
-import { Product } from '../types';
+import { jsPDF } from 'jspdf';
+import { Product, CompanyInfo } from '../types';
 
-const WHATSAPP_NUMBER = '918999323908';
+const DEFAULT_WHATSAPP_NUMBER = '918999323908';
 
-const escapeHtml = (value: string): string =>
+const normalizeWaNumber = (rawPhone?: string): string => {
+  const digits = String(rawPhone || '').replace(/\D/g, '');
+  if (digits.length === 10) return `91${digits}`;
+  if (digits.length >= 11) return digits;
+  return DEFAULT_WHATSAPP_NUMBER;
+};
+
+const toSafePdfText = (value: string): string =>
   String(value || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+    .replace(/₹/g, 'Rs. ')
+    .replace(/™/g, '(TM)')
+    .replace(/[^\x20-\x7E\n]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 /** Builds a clean, consistent WhatsApp inquiry URL for a veterinary product. */
-export const getProductWhatsAppUrl = (product: Product, packSize?: string): string => {
+export const getProductWhatsAppUrl = (product: Product, packSize?: string, companyPhone?: string): string => {
   const packLine = packSize ? `\n- Pack Size: ${packSize}` : '';
   const skuLine = product.sku ? `\n- SKU: ${product.sku}` : '';
   const message = `Hello ANIMEX Health Care,\n\nI want price quote & product details for:\n- Product: ${product.title}${skuLine}${packLine}`;
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${normalizeWaNumber(companyPhone)}?text=${encodeURIComponent(message)}`;
 };
 
-/** Opens a print-ready official PDF brochure window, falling back to a direct HTML file download if popups are blocked. */
-export const downloadProductBrochure = (product: Product): 'popup' | 'download' => {
-  const rawImg = product.image || '/images/calcimex-gold.jpg';
-  const imgUrl = rawImg.startsWith('http') || rawImg.startsWith('data:')
-    ? rawImg
-    : `${window.location.origin}${rawImg.startsWith('/') ? rawImg : `/${rawImg}`}`;
+const drawPdfHeader = (doc: jsPDF, companyInfo?: Partial<CompanyInfo>) => {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  doc.setFillColor(15, 76, 129); // Medical Deep Blue
+  doc.rect(0, 0, pageWidth, 26, 'F');
 
-  const animalsText = (product.targetAnimals || []).join(', ') || 'All Livestock';
-  const variantsText = (product.variants || []).join(', ') || 'Standard Pack';
-  const benefitsHtml = (product.benefits || [])
-    .map((b) => `<li>${escapeHtml(b)}</li>`)
-    .join('');
-  const ingredientsHtml = (product.ingredients || [])
-    .map((ing) => `<tr><td>${escapeHtml(ing.name)}</td><td><strong>${escapeHtml(ing.quantity)}</strong></td></tr>`)
-    .join('');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13);
+  doc.text(toSafePdfText(companyInfo?.name || 'ANIMEX ANIMAL HEALTH CARE PRIVATE LIMITED'), 14, 11);
 
-  const htmlContent = `<!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <title>ANIMEX Official Brochure - ${escapeHtml(product.title)}</title>
-    <style>
-      body { font-family: 'Segoe UI', Arial, sans-serif; color: #1e293b; margin: 0; padding: 28px; background: #fff; line-height: 1.5; }
-      .toolbar { display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 16px; }
-      .btn-print { background: #0F4C81; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; }
-      .header { border-bottom: 3px solid #0F4C81; padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-      .brand-title { color: #0F4C81; font-size: 24px; font-weight: 900; margin: 0; }
-      .brand-sub { color: #F97316; font-size: 13px; font-weight: 700; margin-top: 4px; }
-      .badge { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; padding: 6px 14px; font-size: 11px; font-weight: 800; border-radius: 20px; white-space: nowrap; }
-      .grid { display: flex; gap: 24px; margin-bottom: 24px; }
-      .image-box { width: 220px; height: 220px; border-radius: 16px; border: 1px solid #cbd5e1; overflow: hidden; background: #f8fafc; display: flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 8px; }
-      .image-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
-      .details { flex-grow: 1; }
-      .prod-title { font-size: 22px; font-weight: 900; color: #0F4C81; margin: 0 0 8px 0; }
-      .sku-tag { font-size: 11px; font-weight: 700; color: #64748b; background: #f1f5f9; padding: 3px 8px; border-radius: 6px; display: inline-block; margin-bottom: 12px; }
-      .summary { font-size: 13px; color: #334155; line-height: 1.6; margin-bottom: 16px; }
-      .section-title { font-size: 14px; font-weight: 800; color: #0F4C81; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; margin: 20px 0 12px 0; text-transform: uppercase; letter-spacing: 0.5px; }
-      ul { margin: 0; padding-left: 20px; font-size: 12px; line-height: 1.8; color: #334155; }
-      table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
-      th { background: #0F4C81; color: white; text-align: left; padding: 8px 12px; }
-      td { border-bottom: 1px solid #e2e8f0; padding: 8px 12px; }
-      .dosage-box { background: #eff6ff; border-left: 4px solid #0284c7; padding: 12px 16px; border-radius: 8px; margin-top: 16px; font-size: 12px; color: #1e3a8a; }
-      .footer { border-top: 2px solid #e2e8f0; margin-top: 32px; padding-top: 16px; font-size: 11px; color: #64748b; text-align: center; line-height: 1.6; }
-      @media print {
-        body { padding: 0; }
-        .no-print { display: none; }
-      }
-    </style>
-  </head>
-  <body>
-    <div class="toolbar no-print">
-      <button class="btn-print" onclick="window.print()">Print / Save as PDF</button>
-    </div>
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.text('ISO 9001:2015 & GMP Certified Veterinary Formulations | Livestock Nutrition', 14, 18);
 
-    <div class="header">
-      <div>
-        <h1 class="brand-title">ANIMEX ANIMAL HEALTH CARE PVT. LTD.</h1>
-        <div class="brand-sub">GMP Certified Veterinary Formulations &amp; Livestock Nutrition</div>
-      </div>
-      <div class="badge">ISO 9001:2015 &amp; GMP CERTIFIED</div>
-    </div>
+  doc.setFillColor(16, 185, 129);
+  doc.roundedRect(pageWidth - 48, 7, 36, 11, 2, 2, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.text('VET USE ONLY', pageWidth - 30, 14, { align: 'center' });
+};
 
-    <div class="grid">
-      <div class="image-box">
-        <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(product.title)}" />
-      </div>
-      <div class="details">
-        <span class="sku-tag">SKU: ${escapeHtml(product.sku)} | CATEGORY: ${escapeHtml(product.category)}</span>
-        <h2 class="prod-title">${escapeHtml(product.title)}</h2>
-        <p class="summary">${escapeHtml(product.description || product.summary)}</p>
-        <div style="font-size: 12px; font-weight: 700; color: #475569; line-height: 1.8;">
-          Target Livestock: <span style="color: #F97316;">${escapeHtml(animalsText)}</span><br/>
-          Available Pack Sizes: <span style="color: #0F4C81;">${escapeHtml(variantsText)}</span>
-        </div>
-      </div>
-    </div>
+const drawPdfFooter = (doc: jsPDF, companyInfo?: Partial<CompanyInfo>) => {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  doc.setDrawColor(203, 213, 225);
+  doc.line(14, pageHeight - 20, pageWidth - 14, pageHeight - 20);
 
-    ${benefitsHtml ? `<div class="section-title">KEY CLINICAL BENEFITS &amp; ADVANTAGES</div><ul>${benefitsHtml}</ul>` : ''}
+  doc.setTextColor(71, 85, 105);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
+  const addr = toSafePdfText(
+    companyInfo?.address || '0208/RVN Bahadurpur, Kopargaon, Dist. Ahmednagar - 423605, Maharashtra, India'
+  );
+  const phone = (companyInfo?.phone || '8999323908').replace(/^\+?91\s*/, '');
+  const email = companyInfo?.email || 'animexanimalhealthcare@gmail.com';
+  const cin = companyInfo?.cin || 'U46497PN2026PTC256177';
+  const gstin = companyInfo?.gstin ? ` | GSTIN: ${companyInfo.gstin}` : '';
 
-    ${ingredientsHtml ? `<div class="section-title">COMPOSITION &amp; INGREDIENTS</div><table><thead><tr><th>Active Ingredient / Compound</th><th>Potency / Quantity</th></tr></thead><tbody>${ingredientsHtml}</tbody></table>` : ''}
+  doc.text(`Reg. Office: ${addr}`, pageWidth / 2, pageHeight - 14.5, { align: 'center' });
+  doc.text(`CIN: ${cin}${gstin} | Helpline: +91 ${phone} | Email: ${email}`, pageWidth / 2, pageHeight - 9.5, {
+    align: 'center',
+  });
+};
 
-    <div class="section-title">RECOMMENDED DOSAGE &amp; ADMINISTRATION</div>
-    <div class="dosage-box">
-      <strong>Dosage Directions:</strong> ${escapeHtml(product.dosage || 'As directed by Veterinarian.')}
-    </div>
+/** Generates and directly downloads a genuine branded PDF brochure for a single veterinary product. */
+export const downloadProductBrochure = (product: Product, companyInfo?: Partial<CompanyInfo>): 'download' => {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const maxTextWidth = pageWidth - 28;
 
-    <div class="footer">
-      <strong>Manufactured for: ANIMEX ANIMAL HEALTH CARE PRIVATE LIMITED</strong><br/>
-      0208/RVN Bahadurpur, Kopargaon, Dist. Ahmednagar - 423605, Maharashtra, India<br/>
-      Helpline / WhatsApp: +91 8999323908 / 9307990811 | Email: animexanimalhealthcare@gmail.com
-    </div>
-  </body>
-</html>`;
+  drawPdfHeader(doc, companyInfo);
+
+  let y = 35;
+
+  // SKU & Category tag
+  doc.setFillColor(241, 245, 249);
+  doc.roundedRect(14, y - 4, maxTextWidth, 8, 2, 2, 'F');
+  doc.setTextColor(51, 65, 85);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.text(`SKU: ${toSafePdfText(product.sku)}  |  CATEGORY: ${toSafePdfText(product.category)}`, 17, y + 1);
+  y += 11;
+
+  // Product Title
+  doc.setTextColor(15, 76, 129);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(16);
+  const titleLines = doc.splitTextToSize(toSafePdfText(product.title), maxTextWidth);
+  doc.text(titleLines, 14, y);
+  y += titleLines.length * 6.5 + 2;
+
+  // Summary / Description
+  doc.setTextColor(51, 65, 85);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  const descLines = doc.splitTextToSize(toSafePdfText(product.description || product.summary), maxTextWidth);
+  doc.text(descLines, 14, y);
+  y += descLines.length * 4.5 + 4;
+
+  // Metadata Box (Animals, Packs, MRP)
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(226, 232, 240);
+  doc.roundedRect(14, y, maxTextWidth, 21, 2, 2, 'FD');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text(`Target Livestock: ${toSafePdfText((product.targetAnimals || []).join(', ') || 'Livestock')}`, 18, y + 6);
+  doc.text(`Pack Sizes: ${toSafePdfText((product.variants || []).join(', ') || 'Standard Pack')}`, 18, y + 12);
+  doc.setTextColor(5, 150, 105);
+  doc.text(`Indicative MRP: ${toSafePdfText(product.mrp || 'Contact Dealer / WhatsApp for Quote')}`, 18, y + 18);
+  y += 27;
+
+  // Key Benefits
+  if (product.benefits && product.benefits.length > 0) {
+    doc.setTextColor(15, 76, 129);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.text('KEY CLINICAL BENEFITS', 14, y);
+    y += 5.5;
+    doc.setTextColor(51, 65, 85);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.8);
+    for (const b of product.benefits.slice(0, 8)) {
+      const cleanB = toSafePdfText(b);
+      if (!cleanB) continue;
+      const lines = doc.splitTextToSize(`- ${cleanB}`, maxTextWidth - 4);
+      if (y + lines.length * 4.2 > 265) break;
+      doc.text(lines, 16, y);
+      y += lines.length * 4.2 + 1;
+    }
+    y += 3;
+  }
+
+  // Composition Table
+  if (product.ingredients && product.ingredients.length > 0 && y < 235) {
+    doc.setTextColor(15, 76, 129);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.text('ACTIVE COMPOSITION', 14, y);
+    y += 4.5;
+
+    doc.setFillColor(15, 76, 129);
+    doc.rect(14, y, maxTextWidth, 6.5, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(8.2);
+    doc.text('Ingredient / Active Nutrient', 17, y + 4.5);
+    doc.text('Potency / Quantity', pageWidth - 65, y + 4.5);
+    y += 6.5;
+
+    doc.setFont('helvetica', 'normal');
+    for (const ing of product.ingredients.slice(0, 10)) {
+      if (y > 245) break;
+      doc.setDrawColor(226, 232, 240);
+      doc.line(14, y + 5.5, pageWidth - 14, y + 5.5);
+      doc.setTextColor(30, 41, 59);
+      doc.text(toSafePdfText(ing.name).slice(0, 58), 17, y + 4);
+      doc.setFont('helvetica', 'bold');
+      doc.text(toSafePdfText(ing.quantity).slice(0, 28), pageWidth - 65, y + 4);
+      doc.setFont('helvetica', 'normal');
+      y += 6;
+    }
+    y += 4;
+  }
+
+  // Dosage & Storage
+  if (y < 252) {
+    doc.setFillColor(239, 246, 255);
+    doc.roundedRect(14, y, maxTextWidth, 16, 2, 2, 'F');
+    doc.setTextColor(15, 76, 129);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.text('RECOMMENDED DOSAGE & STORAGE', 17, y + 5);
+    doc.setTextColor(30, 58, 138);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.2);
+    const dosageLines = doc.splitTextToSize(
+      toSafePdfText(product.dosage || 'As directed by Registered Veterinarian.'),
+      maxTextWidth - 6
+    );
+    doc.text(dosageLines.slice(0, 2), 17, y + 10);
+    y += 19;
+  }
+
+  if (y < 268) {
+    doc.setTextColor(100, 116, 139);
+    doc.setFontSize(7.8);
+    const storageText = toSafePdfText(
+      product.storageInfo || 'Store in a cool, dry place away from direct sunlight. Veterinary Feed Supplement - Not for Human Use.'
+    );
+    doc.text(doc.splitTextToSize(`Storage & Caution: ${storageText}`, maxTextWidth), 14, y);
+  }
+
+  drawPdfFooter(doc, companyInfo);
 
   const slugName = (product.slug || product.title || 'product')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
-  const printWin = window.open('', '_blank', 'width=900,height=1000');
-  if (printWin) {
-    printWin.document.open();
-    printWin.document.write(htmlContent);
-    printWin.document.close();
-    try {
-      printWin.focus();
-    } catch {}
-    return 'popup';
+  doc.save(`animex-${slugName}-brochure.pdf`);
+  return 'download';
+};
+
+/** Downloads a complete multi-product PDF catalog of all ANIMEX formulations. */
+export const downloadFullCatalogPdf = (products: Product[], companyInfo?: Partial<CompanyInfo>) => {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const maxWidth = pageWidth - 28;
+
+  drawPdfHeader(doc, companyInfo);
+  let y = 36;
+
+  doc.setTextColor(15, 76, 129);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.text(`Official Veterinary Product Catalog (${products.length} Formulations)`, 14, y);
+  y += 8;
+
+  for (const prod of products) {
+    if (y > 250) {
+      drawPdfFooter(doc, companyInfo);
+      doc.addPage();
+      drawPdfHeader(doc, companyInfo);
+      y = 36;
+    }
+
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(14, y, maxWidth, 30, 2, 2, 'FD');
+
+    doc.setTextColor(15, 76, 129);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.text(`${toSafePdfText(prod.title)}`, 18, y + 6.5);
+
+    doc.setTextColor(234, 88, 12);
+    doc.setFontSize(8);
+    doc.text(`SKU: ${toSafePdfText(prod.sku)} | ${toSafePdfText(prod.category)}`, 18, y + 11.5);
+
+    doc.setTextColor(51, 65, 85);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.2);
+    const sumLines = doc.splitTextToSize(toSafePdfText(prod.summary), maxWidth - 8);
+    doc.text(sumLines.slice(0, 2), 18, y + 16.5);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(5, 150, 105);
+    doc.text(
+      `Packs: ${toSafePdfText((prod.variants || []).join(', '))}   |   MRP: ${toSafePdfText(prod.mrp || 'On Request')}`,
+      18,
+      y + 26.5
+    );
+
+    y += 35;
   }
 
-  // Fallback when browser blocks popups: download printable HTML brochure file directly (never freezes tab)
-  const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', `animex-${slugName}-brochure.html`);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-  return 'download';
+  drawPdfFooter(doc, companyInfo);
+  doc.save('ANIMEX-Official-Veterinary-Catalog.pdf');
 };

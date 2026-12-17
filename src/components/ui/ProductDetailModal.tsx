@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Product } from '../../types';
+import { Product, ProductReview, CompanyInfo } from '../../types';
 import { downloadProductBrochure, getProductWhatsAppUrl } from '../../utils/brochure';
+import { fetchProductReviews, submitProductReview } from '../../services/api';
+import { SITE_CONFIG } from '../../config/siteConfig';
 import {
   sanitizeAlphaText,
   sanitizePhoneDigits,
@@ -23,23 +25,34 @@ import {
   ZoomIn,
   ArrowLeft,
   AlertCircle,
-  Heart
+  Heart,
+  Star,
+  PlayCircle,
+  Send
 } from 'lucide-react';
 
 interface ProductDetailModalProps {
   product: Product | null;
+  allProducts?: Product[];
+  onSelectProduct?: (product: Product) => void;
   onClose: () => void;
   isWishlisted?: boolean;
   onToggleWishlist?: (product: Product) => void;
   onSubmitEnquiry?: (data: any) => Promise<any> | any;
+  companyInfo?: CompanyInfo;
+  onReviewAdded?: () => void;
 }
 
 export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   product,
+  allProducts = [],
+  onSelectProduct,
   onClose,
   isWishlisted = false,
   onToggleWishlist,
-  onSubmitEnquiry
+  onSubmitEnquiry,
+  companyInfo,
+  onReviewAdded
 }) => {
   const [selectedPack, setSelectedPack] = useState<string>('');
   const [inquiryName, setInquiryName] = useState('');
@@ -49,6 +62,17 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [lastWaUrl, setLastWaUrl] = useState('');
   const [isImageFullOpen, setIsImageFullOpen] = useState(false);
 
+  // Reviews State
+  const [reviews, setReviews] = useState<ProductReview[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [reviewName, setReviewName] = useState('');
+  const [reviewLocation, setReviewLocation] = useState('');
+  const [reviewAnimalType, setReviewAnimalType] = useState('Dairy Farmer');
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewStatus, setReviewStatus] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
+  const [submittingReview, setSubmittingReview] = useState(false);
+
   useEffect(() => {
     setSelectedPack('');
     setInquiryName('');
@@ -57,11 +81,63 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
     setSubmitted(false);
     setLastWaUrl('');
     setIsImageFullOpen(false);
+    setReviewStatus(null);
+    if (!product?.id) {
+      setReviews([]);
+      return;
+    }
+    setReviewsLoading(true);
+    fetchProductReviews(product.id)
+      .then((list) => setReviews(Array.isArray(list) ? list : []))
+      .finally(() => setReviewsLoading(false));
   }, [product?.id]);
 
   if (!product) return null;
 
   const currentPack = selectedPack || product.variants[0] || 'Default Pack';
+  const productVideoUrl = SITE_CONFIG.productVideos[product.id] || '';
+  const avgRating =
+    reviews.length > 0
+      ? Math.round((reviews.reduce((sum, r) => sum + Number(r.rating || 5), 0) / reviews.length) * 10) / 10
+      : product.rating || 5;
+  const totalReviews = reviews.length > 0 ? reviews.length : product.reviewCount || 0;
+
+  const handleReviewSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setReviewStatus(null);
+    if (reviewName.trim().length < 2) {
+      setReviewStatus({ type: 'error', msg: 'Please enter your name (min 2 characters).' });
+      return;
+    }
+    if (reviewComment.trim().length < 8) {
+      setReviewStatus({ type: 'error', msg: 'Please write at least 8 characters about your experience.' });
+      return;
+    }
+    setSubmittingReview(true);
+    try {
+      const res = await submitProductReview({
+        productId: product.id,
+        reviewerName: reviewName.trim(),
+        location: reviewLocation.trim() || 'Maharashtra, India',
+        animalType: reviewAnimalType,
+        rating: reviewRating,
+        comment: reviewComment.trim(),
+      });
+      if (res && res.success !== false && res.data) {
+        setReviews((prev) => [res.data, ...prev]);
+        setReviewName('');
+        setReviewLocation('');
+        setReviewComment('');
+        setReviewRating(5);
+        setReviewStatus({ type: 'success', msg: 'Thank you! Your rating & review has been published.' });
+        if (onReviewAdded) onReviewAdded();
+      } else {
+        setReviewStatus({ type: 'error', msg: res?.message || 'Could not submit review right now.' });
+      }
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
 
   const handleInquirySubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,7 +204,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => downloadProductBrochure(product)}
+              onClick={() => downloadProductBrochure(product, companyInfo)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-animex-orange-400 hover:text-animex-orange-500 transition-all"
               title="Download / Print Official PDF Brochure"
             >
@@ -224,6 +300,24 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 {product.title}
               </h2>
 
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="inline-flex items-center gap-1 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 px-2.5 py-1 rounded-xl text-xs font-black text-amber-700 dark:text-amber-300">
+                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                  <span>{avgRating.toFixed(1)}</span>
+                  <span className="text-slate-500 dark:text-slate-400 font-semibold">
+                    ({totalReviews} {totalReviews === 1 ? 'Review' : 'Reviews'})
+                  </span>
+                </div>
+                <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-xl">
+                  ✓ Veterinary Feed Supplement • Quality Tested
+                </span>
+                {product.mrp && (
+                  <span className="text-xs font-black text-animex-blue-700 dark:text-sky-300 bg-animex-blue-50 dark:bg-slate-800 px-3 py-1 rounded-xl border border-animex-blue-100 dark:border-slate-700">
+                    Indicative MRP: {product.mrp}
+                  </span>
+                )}
+              </div>
+
               <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                 {product.description}
               </p>
@@ -251,6 +345,19 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 </span>
                 <p className="text-slate-700 dark:text-slate-300 font-medium">
                   {product.dosage}
+                </p>
+              </div>
+
+              {/* Storage, Shelf Life & Veterinary Safety Notice */}
+              <div className="bg-amber-50/70 dark:bg-amber-950/20 p-3.5 rounded-2xl border border-amber-200/80 dark:border-amber-900/40 text-[11px] space-y-1">
+                <div className="font-extrabold text-amber-800 dark:text-amber-300 uppercase tracking-wider">
+                  Storage, Shelf Life &amp; Safety Notice
+                </div>
+                <p className="text-slate-700 dark:text-slate-300">
+                  {product.storageInfo || 'Store in a cool, dry place away from direct sunlight. Keep container tightly closed. Shelf Life: 24 Months.'}
+                </p>
+                <p className="font-bold text-amber-900 dark:text-amber-200">
+                  Veterinary Feed Supplement — Not for Human or Medicinal Use. Consult a registered veterinarian for clinical cases.
                 </p>
               </div>
 
@@ -284,7 +391,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               </div>
 
               <a
-                href={getProductWhatsAppUrl(product, currentPack)}
+                href={getProductWhatsAppUrl(product, currentPack, companyInfo?.phone)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-md hover:scale-105 transition-all shrink-0"
@@ -371,6 +478,201 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               </div>
             )}
           </div>
+
+          {/* Product Demo Video Showcase (Ready for Farmer / Usage Video) */}
+          <div className="border-t border-slate-200 dark:border-slate-800 pt-6 space-y-3">
+            <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+              <PlayCircle className="w-4 h-4 text-animex-orange-500" />
+              <span>Product Usage &amp; Farmer Demo Video</span>
+            </h3>
+            {productVideoUrl ? (
+              <div className="aspect-video rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950">
+                {productVideoUrl.endsWith('.mp4') || productVideoUrl.endsWith('.webm') ? (
+                  <video src={productVideoUrl} controls className="w-full h-full object-cover" />
+                ) : (
+                  <iframe
+                    src={productVideoUrl}
+                    title={`${product.title} Demo`}
+                    className="w-full h-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                )}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 p-5 flex items-center gap-4">
+                <div className="w-11 h-11 rounded-xl bg-animex-blue-50 dark:bg-slate-800 text-animex-blue-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                  <PlayCircle className="w-6 h-6" />
+                </div>
+                <div className="text-xs text-slate-600 dark:text-slate-400">
+                  <strong className="text-slate-900 dark:text-white block">Usage &amp; Dosage Video Slot Ready</strong>
+                  <span>Add your YouTube or MP4 video URL for <code>{product.id}</code> in <code>src/config/siteConfig.ts</code> when ready.</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Customer Ratings & Verified Reviews */}
+          <div className="border-t border-slate-200 dark:border-slate-800 pt-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                <span>Customer &amp; Veterinary Reviews ({reviews.length})</span>
+              </h3>
+              <span className="text-xs font-extrabold text-amber-600 dark:text-amber-400">
+                Average Rating: {avgRating.toFixed(1)} / 5.0
+              </span>
+            </div>
+
+            {reviewsLoading ? (
+              <p className="text-xs text-slate-400">Loading reviews...</p>
+            ) : reviews.length === 0 ? (
+              <p className="text-xs text-slate-500">No reviews yet. Be the first farmer or veterinarian to review this formulation!</p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {reviews.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-0.5 text-amber-500">
+                        {[...Array(5)].map((_, idx) => (
+                          <Star
+                            key={idx}
+                            className={`w-3.5 h-3.5 ${idx < rev.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300 dark:text-slate-600'}`}
+                          />
+                        ))}
+                      </div>
+                      {rev.verified && (
+                        <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-md">
+                          ✓ Verified User
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">"{rev.comment}"</p>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                      <strong className="text-slate-900 dark:text-white">{rev.reviewerName}</strong>
+                      <span>{rev.location}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Write a Review Form */}
+            <form
+              onSubmit={handleReviewSubmit}
+              className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-black text-slate-900 dark:text-white">Share Your Experience / Rate This Product</span>
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((starVal) => (
+                    <button
+                      type="button"
+                      key={starVal}
+                      onClick={() => setReviewRating(starVal)}
+                      className="p-0.5 hover:scale-110 transition-transform"
+                      title={`Rate ${starVal} star${starVal > 1 ? 's' : ''}`}
+                    >
+                      <Star
+                        className={`w-4 h-4 ${
+                          starVal <= reviewRating ? 'fill-amber-400 text-amber-400' : 'text-slate-300 dark:text-slate-600'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {reviewStatus && (
+                <div
+                  className={`text-xs font-bold px-3 py-2 rounded-xl ${
+                    reviewStatus.type === 'success'
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                      : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30'
+                  }`}
+                >
+                  {reviewStatus.msg}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <input
+                  type="text"
+                  value={reviewName}
+                  onChange={(e) => setReviewName(sanitizeAlphaText(e.target.value))}
+                  placeholder="Your Name *"
+                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white"
+                />
+                <input
+                  type="text"
+                  value={reviewLocation}
+                  onChange={(e) => setReviewLocation(e.target.value)}
+                  placeholder="Village / Taluka / City"
+                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white"
+                />
+                <select
+                  value={reviewAnimalType}
+                  onChange={(e) => setReviewAnimalType(e.target.value)}
+                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white"
+                >
+                  <option value="Dairy Farmer">Dairy Farmer</option>
+                  <option value="Veterinary Doctor">Veterinary Doctor</option>
+                  <option value="Goat / Sheep Breeder">Goat / Sheep Breeder</option>
+                  <option value="Poultry Farmer">Poultry Farmer</option>
+                  <option value="Medical Store / Dealer">Medical Store / Dealer</option>
+                </select>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2.5 text-xs">
+                <input
+                  type="text"
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  placeholder="Write your feedback on results, milk yield, or animal recovery... *"
+                  className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white"
+                />
+                <button
+                  type="submit"
+                  disabled={submittingReview}
+                  className="bg-animex-blue-600 hover:bg-animex-blue-700 disabled:opacity-60 text-white font-bold px-4 py-2 rounded-xl flex items-center justify-center gap-1.5 shrink-0"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>{submittingReview ? 'Submitting...' : 'Post Review'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* Related Veterinary Formulations */}
+          {allProducts.length > 1 && onSelectProduct && (
+            <div className="border-t border-slate-200 dark:border-slate-800 pt-6 space-y-3">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
+                Related Veterinary Formulations
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {allProducts
+                  .filter((p) => p.id !== product.id)
+                  .slice(0, 3)
+                  .map((rel) => (
+                    <button
+                      type="button"
+                      key={rel.id}
+                      onClick={() => onSelectProduct(rel)}
+                      className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hover:border-animex-blue-500 text-left flex items-center gap-3 transition-all"
+                    >
+                      <img src={rel.image} alt={rel.title} className="w-12 h-12 rounded-xl object-contain bg-white p-1 shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-black text-slate-900 dark:text-white truncate">{rel.title}</div>
+                        <div className="text-[10px] text-slate-500 truncate">{rel.category}</div>
+                      </div>
+                    </button>
+                  ))}
+              </div>
+            </div>
+          )}
 
         </div>
       </div>

@@ -1,7 +1,7 @@
-import React, { useState, useMemo } from 'react';
-import { Product, Category, Disease, AnimalType } from '../types';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Product, Category, Disease, AnimalType, CompanyInfo } from '../types';
 import { useLanguage } from '../context/LanguageContext';
-import { downloadProductBrochure, getProductWhatsAppUrl } from '../utils/brochure';
+import { downloadProductBrochure, downloadFullCatalogPdf, getProductWhatsAppUrl } from '../utils/brochure';
 import { 
   Search, 
   Filter, 
@@ -17,7 +17,8 @@ import {
   ArrowUpDown,
   Stethoscope,
   Building2,
-  FileText
+  FileText,
+  Star
 } from 'lucide-react';
 
 interface ProductsPageProps {
@@ -33,6 +34,8 @@ interface ProductsPageProps {
   onOpenProductModal: (product: Product) => void;
   wishlist: string[];
   onToggleWishlist: (product: Product) => boolean;
+  companyInfo?: CompanyInfo;
+  favoritesSignal?: number;
 }
 
 export const ProductsPage: React.FC<ProductsPageProps> = ({
@@ -47,7 +50,9 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
   setSelectedDisease,
   onOpenProductModal,
   wishlist,
-  onToggleWishlist
+  onToggleWishlist,
+  companyInfo,
+  favoritesSignal = 0
 }) => {
   const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
@@ -57,6 +62,12 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showOnlyWishlist, setShowOnlyWishlist] = useState<boolean>(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (favoritesSignal > 0) {
+      setShowOnlyWishlist(true);
+    }
+  }, [favoritesSignal]);
 
   const animalsList: { id: string; label: string }[] = [
     { id: 'ALL', label: t('allAnimals') },
@@ -146,16 +157,12 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
 
   const handleDownloadBrochure = (product: Product) => {
     setDownloadingPdf(product.id);
-    const mode = downloadProductBrochure(product);
+    downloadProductBrochure(product, companyInfo);
     setTimeout(() => {
       setDownloadingPdf(null);
-      setToastMessage(
-        mode === 'popup'
-          ? `Official Brochure for "${product.title}" opened! Click "Print / Save as PDF" inside.`
-          : `Official Brochure downloaded for "${product.title}"!`
-      );
+      setToastMessage(`Official PDF Brochure downloaded for "${product.title}"!`);
       setTimeout(() => setToastMessage(null), 4000);
-    }, 400);
+    }, 300);
   };
 
   const resetFilters = () => {
@@ -197,6 +204,18 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
 
         {/* View mode toggle & sorting & Wishlist filter */}
         <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5 sm:gap-3 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => {
+              downloadFullCatalogPdf(products, companyInfo);
+              setToastMessage('Full ANIMEX Product Catalog PDF downloaded!');
+              setTimeout(() => setToastMessage(null), 3500);
+            }}
+            className="px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 bg-animex-blue-600 hover:bg-animex-blue-700 text-white shadow-sm transition-all"
+          >
+            <Download className="w-4 h-4" />
+            <span>Catalog PDF</span>
+          </button>
           {/* Saved Wishlist Button */}
           <button
             onClick={() => setShowOnlyWishlist(!showOnlyWishlist)}
@@ -467,11 +486,11 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                   </button>
 
                   <div>
-                    <div className="h-52 overflow-hidden relative cursor-pointer" onClick={() => onOpenProductModal(product)}>
+                    <div className="h-52 overflow-hidden relative cursor-pointer bg-white border-b border-slate-100 dark:border-slate-800 p-2 flex items-center justify-center" onClick={() => onOpenProductModal(product)}>
                       <img
                         src={product.image}
                         alt={product.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-500"
                       />
                       <span className="absolute top-3 left-3 bg-animex-blue-600 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-full shadow-md">
                         {product.category}
@@ -479,17 +498,24 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                     </div>
 
                     <div className="p-5 space-y-2">
-                      <div className="flex flex-wrap gap-1">
-                        {product.targetAnimals.map((animal) => (
-                          <span key={animal} className="text-[9px] font-extrabold uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md">
-                            {animal}
-                          </span>
-                        ))}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap gap-1">
+                          {product.targetAnimals.slice(0, 3).map((animal) => (
+                            <span key={animal} className="text-[9px] font-extrabold uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md">
+                              {animal}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="inline-flex items-center gap-1 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-md text-[10px] font-black shrink-0">
+                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                          <span>{(product.rating || 5).toFixed(1)}</span>
+                          <span className="text-slate-400 font-semibold">({product.reviewCount || 1})</span>
+                        </div>
                       </div>
 
                       <h3 
                         onClick={() => onOpenProductModal(product)}
-                        className="text-sm font-black text-slate-900 dark:text-white line-clamp-2 hover:text-animex-orange-500 cursor-pointer transition-colors"
+                        className="text-sm font-black text-slate-900 dark:text-white line-clamp-2 hover:text-animex-blue-600 cursor-pointer transition-colors"
                       >
                         {product.title}
                       </h3>
@@ -501,6 +527,11 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                   </div>
 
                   <div className="p-5 pt-0 space-y-3">
+                    {product.mrp && (
+                      <div className="text-xs font-black text-animex-green-700 dark:text-emerald-400">
+                        MRP: {product.mrp}
+                      </div>
+                    )}
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                       Packs: <strong>{product.variants.join(', ')}</strong>
                     </div>
@@ -523,7 +554,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                       </button>
 
                       <a
-                        href={getProductWhatsAppUrl(product)}
+                        href={getProductWhatsAppUrl(product, undefined, companyInfo?.phone)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="p-2.5 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-xl hover:bg-emerald-600 hover:text-white transition-colors"
@@ -545,8 +576,8 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                   className="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-lg transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6"
                 >
                   <div className="flex items-start sm:items-center gap-3.5 sm:gap-5 w-full md:w-2/3">
-                    <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl overflow-hidden shrink-0 relative cursor-pointer" onClick={() => onOpenProductModal(product)}>
-                      <img src={product.image} alt={product.title} className="w-full h-full object-cover" />
+                    <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl overflow-hidden shrink-0 relative cursor-pointer bg-white border border-slate-200 p-1.5 flex items-center justify-center" onClick={() => onOpenProductModal(product)}>
+                      <img src={product.image} alt={product.title} className="max-w-full max-h-full object-contain" />
                     </div>
 
                     <div className="space-y-1.5 min-w-0 flex-1">
@@ -555,6 +586,11 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                           {product.category}
                         </span>
                         <span className="text-[10px] text-slate-400">SKU: {product.sku}</span>
+                        <span className="inline-flex items-center gap-1 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-md text-[10px] font-black">
+                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                          <span>{(product.rating || 5).toFixed(1)}</span>
+                          <span className="text-slate-400 font-semibold">({product.reviewCount || 1})</span>
+                        </span>
                       </div>
 
                       <h3 
@@ -569,6 +605,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                       </p>
 
                       <div className="text-[11px] text-slate-500 font-medium break-words">
+                        {product.mrp && <span className="text-animex-green-700 dark:text-emerald-400 font-black mr-3">MRP: {product.mrp}</span>}
                         Packs: <strong>{product.variants.join(', ')}</strong>
                       </div>
                     </div>
@@ -601,7 +638,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                       <Download className="w-4 h-4" />
                     </button>
                     <a
-                      href={getProductWhatsAppUrl(product)}
+                      href={getProductWhatsAppUrl(product, undefined, companyInfo?.phone)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex-1 sm:flex-initial bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-colors"

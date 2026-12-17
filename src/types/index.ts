@@ -22,6 +22,68 @@ export interface Product {
   ingredients: ProductIngredient[];
   dosage: string;
   diseases: string[];
+  mrp?: string;
+  storageInfo?: string;
+  rating?: number;
+  reviewCount?: number;
+}
+
+export interface ProductReview {
+  id: string;
+  productId: string;
+  reviewerName: string;
+  location: string;
+  animalType: string;
+  rating: number;
+  comment: string;
+  verified: boolean;
+  status?: 'APPROVED' | 'PENDING' | 'HIDDEN';
+  createdAt: string;
+}
+
+export interface CompanyInfo {
+  name: string;
+  cin: string;
+  incorporationDate: string;
+  roc: string;
+  classOfCompany: string;
+  activity: string;
+  authorisedCapital: string;
+  paidUpCapital: string;
+  tagline: string;
+  address: string;
+  phone: string;
+  tollFree: string;
+  email: string;
+  gstin?: string;
+  signatoryName?: string;
+  signatoryDesignation?: string;
+  announcement?: string;
+  companyVideoUrl?: string;
+  companyVideoTitle?: string;
+  companyVideos?: {
+    id: string;
+    title: string;
+    caption: string;
+    badge: string;
+    url: string;
+    poster?: string;
+  }[];
+  socialLinks?: {
+    googleMapsUrl?: string;
+    instagram?: string;
+    facebook?: string;
+    youtube?: string;
+  };
+  aboutGallery?: {
+    id: string;
+    title: string;
+    caption: string;
+    badge: string;
+    image: string;
+  }[];
+  directors: { name: string; din: string; designation: string; dateOfAppointment: string }[];
+  certifications: string[];
 }
 
 export interface Category {
@@ -108,7 +170,7 @@ export interface CustomerUser {
   email: string;
   district: string;
   role: 'Farmer / Dairy Owner' | 'Veterinary Doctor' | 'Medical Store / Dealer';
-  password: string;
+  password?: string;
   createdAt: string;
   avatarUrl?: string;
 }

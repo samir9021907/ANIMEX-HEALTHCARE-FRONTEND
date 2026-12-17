@@ -1,87 +1,155 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Header } from './components/ui/Header';
 import { Footer } from './components/ui/Footer';
 import { HomePage } from './pages/HomePage';
+import { AboutPage } from './pages/AboutPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { DiseaseSolutionsPage } from './pages/DiseaseSolutionsPage';
 import { DealerLocatorPage } from './pages/DealerLocatorPage';
 import { BlogsPage } from './pages/BlogsPage';
 import { ContactPage } from './pages/ContactPage';
-import { AuthPage } from './pages/AuthPage';
+import { AuthPage, ProfileSubTab } from './pages/AuthPage';
 import { ProductDetailModal } from './components/ui/ProductDetailModal';
 import { LanguageProvider } from './context/LanguageContext';
-import { Product, Dealer, Enquiry, CustomerUser, Disease, Blog } from './types';
-import { PRODUCTS, CATEGORIES, DISEASES, DEALERS, BLOGS, TESTIMONIALS, FAQS } from './data/seedData';
-import { fetchProducts, fetchDealers, fetchDiseases, fetchBlogs, submitEnquiry, registerDealer, recordWebsiteVisit } from './services/api';
+import { Product, Dealer, Disease, Blog, CompanyInfo, Testimonial, FAQ, CustomerUser } from './types';
+import {
+  PRODUCTS,
+  CATEGORIES,
+  DISEASES,
+  DEALERS,
+  BLOGS,
+  TESTIMONIALS,
+  FAQS,
+  CERTIFICATES,
+  COMPANY_DETAILS,
+} from './data/seedData';
+import {
+  fetchProducts,
+  fetchDealers,
+  fetchDiseases,
+  fetchBlogs,
+  fetchCompanyDetails,
+  fetchCertificates,
+  fetchTestimonials,
+  fetchFaqs,
+  submitEnquiry,
+  registerDealer,
+  recordWebsiteVisit,
+  customerMeApi,
+  getCustomerToken,
+  setCustomerToken,
+} from './services/api';
 import { ArrowLeft } from 'lucide-react';
 
-export const App: React.FC = () => {
-  const [activeTab, setActiveTabState] = useState<string>('home');
-  const [tabHistory, setTabHistory] = useState<string[]>([]);
+const VALID_TABS = new Set([
+  'home',
+  'about',
+  'products',
+  'disease-solutions',
+  'dealer-locator',
+  'blogs',
+  'contact',
+  'profile',
+]);
 
-  // On initial load / browser refresh, always reset URL hash back to Home
-  useEffect(() => {
-    window.history.replaceState({ tab: 'home' }, '', '#/home');
-    recordWebsiteVisit();
-  }, []);
-  const [darkMode, setDarkMode] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem('animex_theme');
-      return saved ? saved === 'dark' : true;
-    } catch (e) {
-      return true;
-    }
-  });
+const resolveInitialTab = (): string => {
+  if (typeof window === 'undefined') return 'home';
+  const cleaned = window.location.hash.replace(/^#\/?/, '').split('?')[0].trim().toLowerCase();
+  return VALID_TABS.has(cleaned) ? cleaned : 'home';
+};
+
+export const App: React.FC = () => {
+  const [activeTab, setActiveTabState] = useState<string>(resolveInitialTab);
+  const [tabHistory, setTabHistory] = useState<string[]>([]);
+  const [favoritesSignal, setFavoritesSignal] = useState<number>(0);
+  const [profileSection, setProfileSection] = useState<ProfileSubTab>('overview');
   const [currentUser, setCurrentUser] = useState<CustomerUser | null>(() => {
     try {
+      if (!getCustomerToken()) return null;
       const saved = localStorage.getItem('animex_current_user');
       return saved ? JSON.parse(saved) : null;
-    } catch (e) {
+    } catch {
       return null;
     }
   });
-  
+
+  // Preserve deep links on initial load, validate session, and record page visit
+  useEffect(() => {
+    const initial = resolveInitialTab();
+    window.history.replaceState({ tab: initial }, '', `#/${initial}`);
+    recordWebsiteVisit();
+
+    if (getCustomerToken()) {
+      customerMeApi().then((res) => {
+        if (res && res.status === 401) {
+          setCustomerToken('');
+          localStorage.removeItem('animex_current_user');
+          setCurrentUser(null);
+        } else if (res?.data) {
+          setCurrentUser(res.data);
+          localStorage.setItem('animex_current_user', JSON.stringify(res.data));
+        }
+      });
+    }
+  }, []);
+
+  // Light Mode is default for clean veterinary/medical trust; user toggle is remembered
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('animex_theme');
+      return saved ? saved === 'dark' : false;
+    } catch {
+      return false;
+    }
+  });
+
   // App Data States
   const [productsList, setProductsList] = useState<Product[]>(PRODUCTS as any);
   const [dealersList, setDealersList] = useState<Dealer[]>(DEALERS as any);
   const [diseasesList, setDiseasesList] = useState<Disease[]>(DISEASES as any);
   const [blogsList, setBlogsList] = useState<Blog[]>(BLOGS as any);
-  const [enquiriesList, setEnquiriesList] = useState<Enquiry[]>([
-    { id: 'enq-1', name: 'Karan Rahane', phone: '+91 87998 83858', email: 'karanrahane@gmail.com', message: 'Need bulk price for 100 cans of Cal-Gold 5 Litre', productId: 'prod-1', status: 'PENDING', createdAt: '2026-08-01' },
-    { id: 'enq-2', name: 'Sunil Verma', phone: '+91 98980 11223', email: 'sunil@verma.com', message: 'Interested in becoming sole distributor in Karnal area.', status: 'IN_PROGRESS', createdAt: '2026-08-03' }
-  ]);
+  const [testimonialsList, setTestimonialsList] = useState<Testimonial[]>(TESTIMONIALS as any);
+  const [faqsList, setFaqsList] = useState<FAQ[]>(FAQS as any);
+  const [certificatesList, setCertificatesList] = useState(CERTIFICATES);
+  const [companyInfo, setCompanyInfo] = useState<CompanyInfo>(() => {
+    try {
+      const cached = localStorage.getItem('animex_company_info');
+      if (cached) return { ...COMPANY_DETAILS, ...JSON.parse(cached) };
+    } catch {}
+    return COMPANY_DETAILS as CompanyInfo;
+  });
 
   // Selected filters across pages
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedAnimal, setSelectedAnimal] = useState<string>('ALL');
   const [selectedDisease, setSelectedDisease] = useState<string>('ALL');
-  const [profileSection, setProfileSection] = useState<'overview' | 'favorites' | 'security' | 'support'>('overview');
   const [wishlistIds, setWishlistIds] = useState<string[]>(() => {
     try {
       const parsed = JSON.parse(localStorage.getItem('animex_wishlist_items') || '[]');
-      return Array.isArray(parsed) ? Array.from(new Set(parsed.filter((id): id is string => typeof id === 'string'))) : [];
-    } catch (e) {
+      return Array.isArray(parsed)
+        ? Array.from(new Set(parsed.filter((id): id is string => typeof id === 'string')))
+        : [];
+    } catch {
       return [];
     }
   });
 
-  // Always match against currently loaded products so every page shows identical counts
   const validWishlistIds = useMemo(() => {
-    return wishlistIds.filter(id => productsList.some(p => p.id === id));
+    return wishlistIds.filter((id) => productsList.some((p) => p.id === id));
   }, [wishlistIds, productsList]);
 
   const toggleWishlist = (product: Product): boolean => {
     const exists = validWishlistIds.includes(product.id);
     const updated = exists
-      ? validWishlistIds.filter(id => id !== product.id)
+      ? validWishlistIds.filter((id) => id !== product.id)
       : [product.id, ...validWishlistIds];
     setWishlistIds(updated);
     try {
       localStorage.setItem('animex_wishlist_items', JSON.stringify(updated));
-    } catch (e) {}
+    } catch {}
     return !exists;
   };
-  
+
   // Modal States & Scroll Preservation
   const [activeModalProduct, setActiveModalProduct] = useState<Product | null>(null);
   const [autoOpenDealerModal, setAutoOpenDealerModal] = useState<boolean>(false);
@@ -100,17 +168,16 @@ export const App: React.FC = () => {
     }, 20);
   };
 
-  // Navigation tab switcher with history stack & browser pushState
   const setActiveTab = (newTab: string) => {
-    if (newTab !== activeTab) {
-      setTabHistory(prev => [...prev, activeTab]);
-      setActiveTabState(newTab);
-      window.history.pushState({ tab: newTab }, '', `#/${newTab}`);
+    const target = VALID_TABS.has(newTab) ? newTab : 'home';
+    if (target !== activeTab) {
+      setTabHistory((prev) => [...prev, activeTab]);
+      setActiveTabState(target);
+      window.history.pushState({ tab: target }, '', `#/${target}`);
       window.dispatchEvent(new Event('animex-route-change'));
     }
   };
 
-  // Dedicated Back Button Handler
   const handleGoBack = () => {
     if (activeModalProduct) {
       closeProductModal();
@@ -118,7 +185,7 @@ export const App: React.FC = () => {
     }
     if (tabHistory.length > 0) {
       const prevTab = tabHistory[tabHistory.length - 1];
-      setTabHistory(prev => prev.slice(0, prev.length - 1));
+      setTabHistory((prev) => prev.slice(0, prev.length - 1));
       setActiveTabState(prevTab);
       window.history.pushState({ tab: prevTab }, '', `#/${prevTab}`);
       window.dispatchEvent(new Event('animex-route-change'));
@@ -129,98 +196,151 @@ export const App: React.FC = () => {
     }
   };
 
-  // Listen to browser Back / Forward buttons (popstate)
   useEffect(() => {
     const handlePopState = (e: PopStateEvent) => {
       if (activeModalProduct) {
         closeProductModal();
         return;
       }
-      if (e.state && e.state.tab) {
+      if (e.state && e.state.tab && VALID_TABS.has(e.state.tab)) {
         setActiveTabState(e.state.tab);
       } else {
-        setActiveTabState('home');
+        setActiveTabState(resolveInitialTab());
       }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, [activeModalProduct]);
 
-  // Dark Mode Toggle Class Effect
   useEffect(() => {
     if (darkMode) {
       document.documentElement.classList.add('dark');
-      try { localStorage.setItem('animex_theme', 'dark'); } catch (e) {}
+      try {
+        localStorage.setItem('animex_theme', 'dark');
+      } catch {}
     } else {
       document.documentElement.classList.remove('dark');
-      try { localStorage.setItem('animex_theme', 'light'); } catch (e) {}
+      try {
+        localStorage.setItem('animex_theme', 'light');
+      } catch {}
     }
   }, [darkMode]);
 
-  // Scroll to top of window on page navigation tab change
   useEffect(() => {
     if (!activeModalProduct) {
       window.scrollTo(0, 0);
     }
+    const pageMeta: Record<string, { title: string; desc: string }> = {
+      home: {
+        title: 'ANIMEX Animal Health Care Private Limited | Veterinary Healthcare & Livestock Nutrition',
+        desc: 'GMP & ISO 9001:2015 veterinary supplements, liquid calcium, chelated mineral mixtures, liver tonics, and rumen boosters.',
+      },
+      about: {
+        title: 'About Us | ANIMEX Animal Health Care Private Limited (Kopargaon)',
+        desc: 'ROC Pune registered veterinary healthcare manufacturer (CIN: U46497PN2026PTC256177) headquartered in Kopargaon, Maharashtra.',
+      },
+      products: {
+        title: 'Veterinary Product Catalog | ANIMEX Animal Health Care Pvt. Ltd.',
+        desc: 'Browse liquid calcium, oral calcium gel, chelated mineral mixtures, herbal liver tonics, and uterine cleansers with PDF brochures.',
+      },
+      'disease-solutions': {
+        title: 'Disease Solutions & Veterinary Protocols | ANIMEX Animal Health Care',
+        desc: 'Targeted livestock symptom and disease treatment protocols for milk fever, bloating, liver dysfunction, and mineral deficiency.',
+      },
+      'dealer-locator': {
+        title: 'Authorized Dealer & Stockist Network | ANIMEX Animal Health Care',
+        desc: 'Find authorized ANIMEX veterinary stockists near you or apply online to become an authorized distributor.',
+      },
+      blogs: {
+        title: 'Veterinary Knowledge & Livestock Care Blogs | ANIMEX Animal Health Care',
+        desc: 'Expert dairy farming, cattle nutrition, mastitis prevention, and summer heat stress advisory articles.',
+      },
+      contact: {
+        title: 'Contact Corporate Desk & FAQs | ANIMEX Animal Health Care Pvt. Ltd.',
+        desc: 'Contact ANIMEX Kopargaon headquarters, board of directors, WhatsApp helpline, and distributor inquiry desk.',
+      },
+      profile: {
+        title: 'Sign In & Customer Account | ANIMEX Animal Health Care',
+        desc: 'Access your ANIMEX farmer, veterinarian, or dealer account to track inquiries, saved products, and profile details.',
+      },
+    };
+    const meta = pageMeta[activeTab] || pageMeta.home;
+    document.title = meta.title;
+    const descEl = document.querySelector('meta[name="description"]');
+    if (descEl) descEl.setAttribute('content', meta.desc);
   }, [activeTab]);
 
-  // Load Live Data from Neon Cloud DB (via Render Backend)
-  useEffect(() => {
-    const loadLiveWebsiteData = async () => {
-      try {
-        const [liveProds, liveDealers, liveDiseases, liveBlogs] = await Promise.all([
-          fetchProducts(),
-          fetchDealers(),
-          fetchDiseases(),
-          fetchBlogs(),
-        ]);
-        if (liveProds && Array.isArray(liveProds) && liveProds.length > 0) {
-          setProductsList(liveProds);
-        }
-        if (liveDealers && Array.isArray(liveDealers) && liveDealers.length > 0) {
-          setDealersList(liveDealers);
-        }
-        if (liveDiseases && Array.isArray(liveDiseases) && liveDiseases.length > 0) {
-          setDiseasesList(liveDiseases);
-        }
-        if (liveBlogs && Array.isArray(liveBlogs) && liveBlogs.length > 0) {
-          setBlogsList(liveBlogs);
-        }
-      } catch (err) {
-        console.warn('Live backend data fetch notice:', err);
-      }
-    };
+  const loadLiveWebsiteData = useCallback(async () => {
+    try {
+      const [
+        liveProds,
+        liveDealers,
+        liveDiseases,
+        liveBlogs,
+        liveCompany,
+        liveCerts,
+        liveTestimonials,
+        liveFaqs,
+      ] = await Promise.all([
+        fetchProducts(),
+        fetchDealers(),
+        fetchDiseases(),
+        fetchBlogs(),
+        fetchCompanyDetails(),
+        fetchCertificates(),
+        fetchTestimonials(),
+        fetchFaqs(),
+      ]);
 
+      if (Array.isArray(liveProds) && liveProds.length > 0) setProductsList(liveProds);
+      if (Array.isArray(liveDealers) && liveDealers.length > 0) setDealersList(liveDealers);
+      if (Array.isArray(liveDiseases) && liveDiseases.length > 0) setDiseasesList(liveDiseases);
+      if (Array.isArray(liveBlogs) && liveBlogs.length > 0) setBlogsList(liveBlogs);
+      if (liveCompany && liveCompany.name) setCompanyInfo((prev) => ({ ...prev, ...liveCompany }));
+      if (Array.isArray(liveCerts) && liveCerts.length > 0) setCertificatesList(liveCerts);
+      if (Array.isArray(liveTestimonials) && liveTestimonials.length > 0) setTestimonialsList(liveTestimonials);
+      if (Array.isArray(liveFaqs) && liveFaqs.length > 0) setFaqsList(liveFaqs);
+    } catch (err) {
+      console.warn('Live backend data fetch notice:', err);
+    }
+  }, []);
+
+  useEffect(() => {
     loadLiveWebsiteData();
 
     const handleFocus = () => loadLiveWebsiteData();
     window.addEventListener('focus', handleFocus);
 
-    // Listen to cross-tab updates from Admin Portal
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'animex_live_products' && e.newValue) {
         try {
           const updated = JSON.parse(e.newValue);
           if (Array.isArray(updated)) setProductsList(updated);
-        } catch (err) {}
+        } catch {}
       }
       if (e.key === 'animex_live_dealers' && e.newValue) {
         try {
           const updated = JSON.parse(e.newValue);
           if (Array.isArray(updated)) setDealersList(updated);
-        } catch (err) {}
+        } catch {}
       }
       if (e.key === 'animex_live_diseases' && e.newValue) {
         try {
           const updated = JSON.parse(e.newValue);
           if (Array.isArray(updated)) setDiseasesList(updated);
-        } catch (err) {}
+        } catch {}
       }
       if (e.key === 'animex_live_blogs' && e.newValue) {
         try {
           const updated = JSON.parse(e.newValue);
           if (Array.isArray(updated)) setBlogsList(updated);
-        } catch (err) {}
+        } catch {}
+      }
+      if (e.key === 'animex_company_info' && e.newValue) {
+        try {
+          const updated = JSON.parse(e.newValue);
+          if (updated && typeof updated === 'object') setCompanyInfo((prev) => ({ ...prev, ...updated }));
+        } catch {}
       }
     };
 
@@ -229,75 +349,53 @@ export const App: React.FC = () => {
       window.removeEventListener('focus', handleFocus);
       window.removeEventListener('storage', handleStorageChange);
     };
-  }, []);
+  }, [loadLiveWebsiteData]);
 
   const handleRegisterDealer = async (dealerData: any) => {
-    const newDlr: Dealer = {
-      id: `dlr-${Date.now()}`,
-      firmName: dealerData.firmName,
-      contactName: dealerData.contactName,
-      phone: dealerData.phone,
-      email: dealerData.email || '',
-      district: dealerData.district,
-      state: dealerData.state,
-      address: dealerData.address,
-      status: 'PENDING'
-    };
     const res = await registerDealer(dealerData);
-    const savedDealer = res?.data || newDlr;
-    setDealersList(prev => {
-      const updated = [savedDealer, ...prev];
-      try {
-        localStorage.setItem('animex_live_dealers', JSON.stringify(updated));
-      } catch (e) {}
-      return updated;
-    });
     return res;
   };
 
   const handleSubmitEnquiry = async (enqData: any) => {
-    const newEnq: Enquiry = {
-      id: `enq-${Date.now()}`,
-      ...enqData,
-      status: 'PENDING',
-      createdAt: new Date().toISOString().split('T')[0]
-    };
-    setEnquiriesList(prev => [newEnq, ...prev]);
-    return await submitEnquiry(enqData);
+    const res = await submitEnquiry(enqData);
+    if (!res) {
+      throw new Error('Failed to submit enquiry.');
+    }
+    return res;
   };
 
   const handleLoginSuccess = (user: CustomerUser) => {
     setCurrentUser(user);
     try {
       localStorage.setItem('animex_current_user', JSON.stringify(user));
-    } catch (e) {}
-    setActiveTabState('home');
-    window.history.pushState({ tab: 'home' }, '', '#/home');
-    window.dispatchEvent(new Event('animex-route-change'));
+    } catch {}
+    setProfileSection('overview');
+  };
+
+  const handleUpdateProfile = (updated: CustomerUser) => {
+    setCurrentUser(updated);
+    try {
+      localStorage.setItem('animex_current_user', JSON.stringify(updated));
+    } catch {}
   };
 
   const handleUserLogout = () => {
     setCurrentUser(null);
-    setActiveTabState('home');
-    setTabHistory([]);
-    window.history.replaceState({ tab: 'home' }, '', '#/home');
+    setCustomerToken('');
     try {
       localStorage.removeItem('animex_current_user');
-    } catch (e) {}
+    } catch {}
+    setActiveTab('home');
   };
 
-  const handleUpdateProfile = (updatedUser: CustomerUser) => {
-    setCurrentUser(updatedUser);
-    try {
-      localStorage.setItem('animex_current_user', JSON.stringify(updatedUser));
-    } catch (e) {}
-  };
+  const approvedDealersCount = useMemo(
+    () => dealersList.filter((d) => !d.status || d.status === 'APPROVED').length,
+    [dealersList]
+  );
 
   return (
     <LanguageProvider>
       <div className="min-h-screen overflow-x-clip flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300">
-        
-        {/* Sticky Header */}
         <Header
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -305,34 +403,38 @@ export const App: React.FC = () => {
           setDarkMode={setDarkMode}
           currentUser={currentUser}
           wishlistCount={validWishlistIds.length}
+          onOpenFavorites={() => {
+            setActiveTab('products');
+            setFavoritesSignal((n) => n + 1);
+          }}
           onSelectProfileSection={(sec) => {
             setProfileSection(sec);
             setActiveTab('profile');
           }}
           onLogout={handleUserLogout}
+          companyInfo={companyInfo}
         />
 
-        {/* Global Breadcrumb & Back Navigation Strip */}
         {activeTab !== 'home' && (
           <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 relative z-20 transition-all">
             <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
               <button
                 onClick={handleGoBack}
-                className="inline-flex items-center gap-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-animex-orange-500 font-black text-xs px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-all hover:scale-105"
+                className="inline-flex items-center gap-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-animex-blue-600 font-black text-xs px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-all hover:scale-105"
               >
-                <ArrowLeft className="w-4 h-4 text-animex-orange-500" />
+                <ArrowLeft className="w-4 h-4 text-animex-blue-600" />
                 <span>Back</span>
               </button>
 
               <div className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                <span 
+                <span
                   onClick={() => setActiveTab('home')}
-                  className="cursor-pointer hover:text-animex-blue-500 transition-colors"
+                  className="cursor-pointer hover:text-animex-blue-600 transition-colors"
                 >
                   Home
                 </span>
                 <span>/</span>
-                <span className="capitalize text-animex-orange-500 font-black">
+                <span className="capitalize text-animex-blue-600 dark:text-sky-400 font-black">
                   {activeTab.replace('-', ' ')}
                 </span>
               </div>
@@ -340,15 +442,16 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        {/* Main Content Pages */}
         <main className="flex-1">
           {activeTab === 'home' && (
             <HomePage
               products={productsList}
               categories={CATEGORIES as any}
               diseases={diseasesList}
-              testimonials={TESTIMONIALS as any}
+              testimonials={testimonialsList}
               blogs={blogsList}
+              dealersCount={approvedDealersCount}
+              companyInfo={companyInfo}
               setActiveTab={setActiveTab}
               setSelectedCategory={setSelectedCategory}
               setSelectedAnimal={setSelectedAnimal}
@@ -358,6 +461,17 @@ export const App: React.FC = () => {
                 setActiveTab('dealer-locator');
                 setAutoOpenDealerModal(true);
               }}
+              wishlist={validWishlistIds}
+              onToggleWishlist={toggleWishlist}
+            />
+          )}
+
+          {activeTab === 'about' && (
+            <AboutPage
+              companyInfo={companyInfo}
+              certificates={certificatesList}
+              products={productsList}
+              setActiveTab={setActiveTab}
             />
           )}
 
@@ -375,6 +489,8 @@ export const App: React.FC = () => {
               onOpenProductModal={(p) => openProductModal(p)}
               wishlist={validWishlistIds}
               onToggleWishlist={toggleWishlist}
+              companyInfo={companyInfo}
+              favoritesSignal={favoritesSignal}
             />
           )}
 
@@ -396,15 +512,12 @@ export const App: React.FC = () => {
             />
           )}
 
-          {activeTab === 'blogs' && (
-            <BlogsPage
-              blogs={blogsList}
-            />
-          )}
+          {activeTab === 'blogs' && <BlogsPage blogs={blogsList} />}
 
           {activeTab === 'contact' && (
             <ContactPage
-              faqs={FAQS as any}
+              faqs={faqsList}
+              companyInfo={companyInfo}
               onSubmitEnquiry={handleSubmitEnquiry}
             />
           )}
@@ -422,20 +535,23 @@ export const App: React.FC = () => {
               initialProfileTab={profileSection}
               wishlistIds={validWishlistIds}
               onToggleWishlist={toggleWishlist}
+              companyInfo={companyInfo}
             />
           )}
         </main>
 
-        {/* Global Product Specification Detail Modal */}
         <ProductDetailModal
           product={activeModalProduct}
+          allProducts={productsList}
+          onSelectProduct={(p) => setActiveModalProduct(p)}
           onClose={closeProductModal}
           isWishlisted={activeModalProduct ? validWishlistIds.includes(activeModalProduct.id) : false}
           onToggleWishlist={toggleWishlist}
           onSubmitEnquiry={handleSubmitEnquiry}
+          companyInfo={companyInfo}
+          onReviewAdded={loadLiveWebsiteData}
         />
 
-        {/* Corporate Brand Footer */}
         <Footer
           setActiveTab={setActiveTab}
           categories={CATEGORIES as any}
@@ -443,10 +559,9 @@ export const App: React.FC = () => {
           setSelectedCategory={setSelectedCategory}
           setSelectedAnimal={setSelectedAnimal}
           setSelectedDisease={setSelectedDisease}
+          companyInfo={companyInfo}
         />
-
       </div>
     </LanguageProvider>
   );
 };
-
