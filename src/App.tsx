@@ -9,7 +9,7 @@ import { DealerLocatorPage } from './pages/DealerLocatorPage';
 import { BlogsPage } from './pages/BlogsPage';
 import { ContactPage } from './pages/ContactPage';
 import { AuthPage, ProfileSubTab } from './pages/AuthPage';
-import { ProductDetailModal } from './components/ui/ProductDetailModal';
+import { ProductDetailPage } from './pages/ProductDetailPage';
 import { LanguageProvider } from './context/LanguageContext';
 import { Product, Dealer, Disease, Blog, CompanyInfo, Testimonial, FAQ, CustomerUser } from './types';
 import {
@@ -93,10 +93,10 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  // Light Mode is default for clean veterinary/medical trust; user toggle is remembered
+  // Light Mode is default for clean veterinary/medical trust; user toggle is remembered under animex_theme_mode
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
-      const saved = localStorage.getItem('animex_theme');
+      const saved = localStorage.getItem('animex_theme_mode');
       return saved ? saved === 'dark' : false;
     } catch {
       return false;
@@ -158,11 +158,18 @@ export const App: React.FC = () => {
   const openProductModal = (product: Product) => {
     savedScrollPosition.current = window.scrollY;
     setActiveModalProduct(product);
+    try {
+      window.history.pushState({ tab: activeTab, productSlug: product.slug }, '', `#/product/${product.slug}`);
+    } catch {}
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const closeProductModal = () => {
     const targetY = savedScrollPosition.current;
     setActiveModalProduct(null);
+    try {
+      window.history.pushState({ tab: activeTab }, '', `#/${activeTab}`);
+    } catch {}
     setTimeout(() => {
       window.scrollTo({ top: targetY, behavior: 'instant' });
     }, 20);
@@ -170,11 +177,16 @@ export const App: React.FC = () => {
 
   const setActiveTab = (newTab: string) => {
     const target = VALID_TABS.has(newTab) ? newTab : 'home';
+    if (activeModalProduct) {
+      setActiveModalProduct(null);
+    }
     if (target !== activeTab) {
       setTabHistory((prev) => [...prev, activeTab]);
       setActiveTabState(target);
       window.history.pushState({ tab: target }, '', `#/${target}`);
       window.dispatchEvent(new Event('animex-route-change'));
+    } else {
+      window.history.pushState({ tab: target }, '', `#/${target}`);
     }
   };
 
@@ -213,15 +225,24 @@ export const App: React.FC = () => {
   }, [activeModalProduct]);
 
   useEffect(() => {
+    const hash = window.location.hash || '';
+    if (hash.startsWith('#/product/')) {
+      const slug = hash.replace('#/product/', '').split('?')[0];
+      const found = productsList.find((p) => p.slug === slug || p.id === slug);
+      if (found) setActiveModalProduct(found);
+    }
+  }, [productsList]);
+
+  useEffect(() => {
     if (darkMode) {
       document.documentElement.classList.add('dark');
       try {
-        localStorage.setItem('animex_theme', 'dark');
+        localStorage.setItem('animex_theme_mode', 'dark');
       } catch {}
     } else {
       document.documentElement.classList.remove('dark');
       try {
-        localStorage.setItem('animex_theme', 'light');
+        localStorage.setItem('animex_theme_mode', 'light');
       } catch {}
     }
   }, [darkMode]);
@@ -421,7 +442,7 @@ export const App: React.FC = () => {
           companyInfo={companyInfo}
         />
 
-        {activeTab !== 'home' && (
+        {activeTab !== 'home' && !activeModalProduct && (
           <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 relative z-20 transition-all">
             <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
               <button
@@ -449,7 +470,27 @@ export const App: React.FC = () => {
         )}
 
         <main className="flex-1">
-          {activeTab === 'home' && (
+          {activeModalProduct ? (
+            <ProductDetailPage
+              product={activeModalProduct}
+              allProducts={productsList}
+              onSelectProduct={(p) => openProductModal(p)}
+              onBack={closeProductModal}
+              onNavigateTab={(tab) => setActiveTab(tab)}
+              onSelectCategoryFilter={(cat) => {
+                setSelectedCategory(cat);
+                setActiveModalProduct(null);
+                setActiveTab('products');
+              }}
+              isWishlisted={validWishlistIds.includes(activeModalProduct.id)}
+              onToggleWishlist={toggleWishlist}
+              onSubmitEnquiry={handleSubmitEnquiry}
+              companyInfo={companyInfo}
+              onReviewAdded={loadLiveWebsiteData}
+            />
+          ) : (
+            <>
+              {activeTab === 'home' && (
             <HomePage
               products={productsList}
               categories={CATEGORIES as any}
@@ -544,19 +585,9 @@ export const App: React.FC = () => {
               companyInfo={companyInfo}
             />
           )}
+            </>
+          )}
         </main>
-
-        <ProductDetailModal
-          product={activeModalProduct}
-          allProducts={productsList}
-          onSelectProduct={(p) => setActiveModalProduct(p)}
-          onClose={closeProductModal}
-          isWishlisted={activeModalProduct ? validWishlistIds.includes(activeModalProduct.id) : false}
-          onToggleWishlist={toggleWishlist}
-          onSubmitEnquiry={handleSubmitEnquiry}
-          companyInfo={companyInfo}
-          onReviewAdded={loadLiveWebsiteData}
-        />
 
         <Footer
           setActiveTab={setActiveTab}

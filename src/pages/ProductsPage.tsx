@@ -63,6 +63,11 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showOnlyWishlist, setShowOnlyWishlist] = useState<boolean>(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState<boolean>(false);
+  const [selectedSubCategory, setSelectedSubCategory] = useState<string>('ALL');
+
+  useEffect(() => {
+    setSelectedSubCategory('ALL');
+  }, [selectedCategory]);
 
   useEffect(() => {
     if (favoritesSignal > 0) {
@@ -93,7 +98,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
         const matchesTitle = (p.title || '').toLowerCase().includes(q);
         const matchesSummary = (p.summary || '').toLowerCase().includes(q);
         const matchesDescription = (p.description || '').toLowerCase().includes(q);
-        const matchesCategory = (p.category || '').toLowerCase().includes(q);
+        const matchesCategory = (p.category || '').toLowerCase().includes(q) || (p.subCategory || '').toLowerCase().includes(q);
         const matchesSku = (p.sku || '').toLowerCase().includes(q);
         const matchesDosage = (p.dosage || '').toLowerCase().includes(q);
         const matchesIngredients = (p.ingredients || []).some(
@@ -127,9 +132,13 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
         if (!(p.targetAnimals || []).includes(selectedAnimal as AnimalType)) return false;
       }
 
-      // 3. Category Filter
+      // 3. Category & Sub-Category Filter
       if (selectedCategory !== 'ALL') {
         if (p.category !== selectedCategory) return false;
+      }
+
+      if (selectedSubCategory !== 'ALL') {
+        if ((p.subCategory || '') !== selectedSubCategory) return false;
       }
 
       // 4. Disease Filter
@@ -144,7 +153,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
       if (sortBy === 'bestseller') return (b.isBestSeller ? 1 : 0) - (a.isBestSeller ? 1 : 0);
       return (a.title || '').localeCompare(b.title || '');
     });
-  }, [products, searchQuery, selectedAnimal, selectedCategory, selectedDisease, sortBy, showOnlyWishlist, wishlist]);
+  }, [products, searchQuery, selectedAnimal, selectedCategory, selectedSubCategory, selectedDisease, sortBy, showOnlyWishlist, wishlist]);
 
   const toggleWishlist = (product: Product) => {
     const added = onToggleWishlist(product);
@@ -166,10 +175,21 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     }, 300);
   };
 
+  const availableSubCategories = useMemo(() => {
+    const relevant = selectedCategory === 'ALL' ? products : products.filter((p) => p.category === selectedCategory);
+    const fromProds = relevant.map((p) => p.subCategory).filter((s): s is string => Boolean(s && s.trim()));
+    const fromCats =
+      selectedCategory === 'ALL'
+        ? categories.flatMap((c) => c.subCategories || [])
+        : categories.find((c) => c.name === selectedCategory)?.subCategories || [];
+    return Array.from(new Set([...fromCats, ...fromProds]));
+  }, [products, categories, selectedCategory]);
+
   const resetFilters = () => {
     setSearchQuery('');
     setSelectedAnimal('ALL');
     setSelectedCategory('ALL');
+    setSelectedSubCategory('ALL');
     setSelectedDisease('ALL');
     setShowOnlyWishlist(false);
   };
@@ -315,7 +335,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
               <Filter className="w-4 h-4 text-animex-orange-500" />
               <span>Filters & Categories</span>
             </div>
-            {(selectedAnimal !== 'ALL' || selectedCategory !== 'ALL' || selectedDisease !== 'ALL' || searchQuery !== '' || showOnlyWishlist) && (
+            {(selectedAnimal !== 'ALL' || selectedCategory !== 'ALL' || selectedSubCategory !== 'ALL' || selectedDisease !== 'ALL' || searchQuery !== '' || showOnlyWishlist) && (
               <button
                 onClick={resetFilters}
                 className="text-[11px] font-bold text-animex-orange-500 hover:underline flex items-center gap-1"
@@ -410,6 +430,38 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
             </div>
           </div>
 
+          {/* Sub-Category Filter Pills */}
+          {availableSubCategories.length > 0 && (
+            <div className="space-y-2">
+              <label className="text-xs font-extrabold uppercase text-slate-500">Sub-Category</label>
+              <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pr-1">
+                <button
+                  onClick={() => setSelectedSubCategory('ALL')}
+                  className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-all ${
+                    selectedSubCategory === 'ALL'
+                      ? 'bg-animex-blue-600 text-white border-animex-blue-600 shadow-sm'
+                      : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-animex-blue-400'
+                  }`}
+                >
+                  All Sub-Types
+                </button>
+                {availableSubCategories.map((sub) => (
+                  <button
+                    key={sub}
+                    onClick={() => setSelectedSubCategory(sub)}
+                    className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-all text-left ${
+                      selectedSubCategory === sub
+                        ? 'bg-animex-blue-600 text-white border-animex-blue-600 shadow-sm'
+                        : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-animex-blue-400'
+                    }`}
+                  >
+                    {sub}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Disease Solution Filter */}
           <div className="space-y-2">
             <label className="text-xs font-extrabold uppercase text-slate-500">Clinical Symptom / Disease</label>
@@ -431,7 +483,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
         <div className="lg:col-span-9 space-y-6">
           
           {/* Active filter badges */}
-          {(selectedAnimal !== 'ALL' || selectedCategory !== 'ALL' || selectedDisease !== 'ALL') && (
+          {(selectedAnimal !== 'ALL' || selectedCategory !== 'ALL' || selectedSubCategory !== 'ALL' || selectedDisease !== 'ALL') && (
             <div className="flex flex-wrap items-center gap-2 bg-slate-100 dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs">
               <span className="font-bold text-slate-500">Active Filters:</span>
               {selectedAnimal !== 'ALL' && (
@@ -444,6 +496,12 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                 <span className="bg-animex-blue-600 text-white px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1">
                   Category: {selectedCategory}
                   <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedCategory('ALL')} />
+                </span>
+              )}
+              {selectedSubCategory !== 'ALL' && (
+                <span className="bg-sky-600 text-white px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1">
+                  Sub-Category: {selectedSubCategory}
+                  <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedSubCategory('ALL')} />
                 </span>
               )}
               {selectedDisease !== 'ALL' && (
@@ -520,6 +578,12 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                       >
                         {product.title}
                       </h3>
+
+                      {product.subCategory && (
+                        <div className="text-[10px] font-bold text-animex-blue-600 dark:text-sky-400">
+                          {product.subCategory}
+                        </div>
+                      )}
 
                       <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
                         {product.summary}
