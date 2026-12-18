@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   CheckCircle2,
   ChevronLeft,
@@ -12,21 +13,18 @@ import {
   Maximize2,
   MessageSquare,
   Package,
-  PlayCircle,
   Share2,
   ShieldCheck,
   Sparkles,
   Star,
   Stethoscope,
-  Truck,
   X,
-  AlertCircle,
 } from 'lucide-react';
 import { CompanyInfo, Product, ProductReview } from '../types';
-import { downloadProductBrochure } from '../utils/brochure';
+import { downloadProductBrochure, getProductWhatsAppUrl } from '../utils/brochure';
 import { fetchProductReviews, submitProductReview } from '../services/api';
-import { SITE_CONFIG } from '../config/siteConfig';
 import {
+  formatIndianPhone,
   hasMinLetters,
   isValidIndianPhone,
   sanitizeAlphaText,
@@ -77,23 +75,20 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     return Array.from(new Set(raw));
   }, [product.image, product.images]);
 
-  const productVideoUrl =
-    product.videoUrl || (SITE_CONFIG.productVideos as Record<string, string>)[product.id] || '';
-
-  const [activeMedia, setActiveMedia] = useState<'image' | 'video'>('image');
   const [activeImgIndex, setActiveImgIndex] = useState<number>(0);
   const [selectedPack, setSelectedPack] = useState<string>(product.variants?.[0] || '');
   const [fullImagePreview, setFullImagePreview] = useState<boolean>(false);
   const [copiedShare, setCopiedShare] = useState<boolean>(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  // Quick WhatsApp / Dealer Quote form state
+  // Quick WhatsApp / Dealer Quotation form state
   const [inquiryName, setInquiryName] = useState('');
   const [inquiryPhone, setInquiryPhone] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [lastWaUrl, setLastWaUrl] = useState('');
   const [inquiryError, setInquiryError] = useState('');
 
-  // Reviews state
+  // User-submitted Reviews & Ratings state
   const [reviews, setReviews] = useState<ProductReview[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [reviewName, setReviewName] = useState('');
@@ -109,11 +104,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const inquirySectionRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setActiveMedia('image');
     setActiveImgIndex(0);
     setSelectedPack(product.variants?.[0] || '');
     setFullImagePreview(false);
     setSubmitted(false);
+    setLastWaUrl('');
     setInquiryError('');
     setReviewStatus(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -137,14 +132,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const currentImg = galleryImages[activeImgIndex] || product.image;
   const activePackMrp = getPackPriceOnly(product, selectedPack);
 
+  // Compute real rating strictly from submitted user reviews (no fake hardcoded defaults)
+  const totalReviews = reviews.length > 0 ? reviews.length : Number(product.reviewCount || 0);
   const avgRating =
     reviews.length > 0
-      ? Number((reviews.reduce((sum, r) => sum + Number(r.rating || 5), 0) / reviews.length).toFixed(1))
-      : product.rating || 4.8;
+      ? Number((reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / reviews.length).toFixed(1))
+      : Number(product.rating || 0);
+  const hasRatings = totalReviews > 0 && avgRating > 0;
 
-  const totalReviews = reviews.length > 0 ? reviews.length : product.reviewCount || 0;
-
-  // Amazon-style Related Products: SubCategory match first, then Category match, then complementary
+  // Related Products: SubCategory match first, then Category match, then complementary
   const relatedProducts = React.useMemo(() => {
     const others = allProducts.filter((p) => p.id !== product.id);
     const sameSub = others.filter(
@@ -173,7 +169,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     try {
       await navigator.clipboard.writeText(url);
       setCopiedShare(true);
-      setToastMsg('Product link copied! Share directly on WhatsApp or email.');
+      setToastMsg('Product brochure link copied! Share directly on WhatsApp or email.');
       setTimeout(() => {
         setCopiedShare(false);
         setToastMsg(null);
@@ -194,23 +190,36 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       setInquiryError('Please enter a valid 10-digit Indian mobile number starting with 6-9.');
       return;
     }
-    try {
-      await onSubmitEnquiry({
+    const formattedPhone = formatIndianPhone(inquiryPhone);
+    const rawWaPhone = (companyInfo?.phone || '918999323908').replace(/\D/g, '');
+    const waNum = rawWaPhone.length === 10 ? `91${rawWaPhone}` : rawWaPhone;
+    const msg = encodeURIComponent(
+      `Hello ANIMEX Health Care,\n\nI want product inquiry / quotation for:\n- *Product:* ${product.title}\n- *Pack Size:* ${selectedPack || 'Standard Pack'}\n- *Name:* ${inquiryName.trim()}\n- *Phone:* ${formattedPhone}`
+    );
+    const waUrl = `https://wa.me/${waNum}?text=${msg}`;
+
+    Promise.resolve(
+      onSubmitEnquiry({
         name: inquiryName.trim(),
-        phone: inquiryPhone.trim(),
-        subject: `Product Quote: ${product.title} (${selectedPack})`,
-        message: `Requested Pack: ${selectedPack || 'Standard Pack'} | MRP: ${activePackMrp || product.mrp || 'On Request'}`,
+        phone: formattedPhone,
+        subject: `Product Quote: ${product.title} (${selectedPack || 'Standard Pack'})`,
+        message: `Requested Pack: ${selectedPack || 'Standard Pack'} | MRP: ${activePackMrp || product.mrp || 'On Request'} (SKU: ${product.sku})`,
         productId: product.id,
-      });
-      setSubmitted(true);
-      const waPhone = (companyInfo?.phone || '918999323908').replace(/\D/g, '');
-      const waNum = waPhone.length === 10 ? `91${waPhone}` : waPhone;
-      const msg = encodeURIComponent(
-        `Hello ANIMEX Veterinary Desk,\nI want quotation/dealer rate for:\n*Product:* ${product.title}\n*Pack Size:* ${selectedPack}\n*Name:* ${inquiryName}\n*Mobile:* +91 ${inquiryPhone}`
-      );
-      window.open(`https://wa.me/${waNum}?text=${msg}`, '_blank', 'noopener,noreferrer');
-    } catch {
-      setInquiryError('Unable to save inquiry right now. Please try WhatsApp below.');
+      })
+    ).catch(() => {});
+
+    setLastWaUrl(waUrl);
+    setSubmitted(true);
+
+    const popup = window.open(waUrl, '_blank', 'noopener,noreferrer');
+    if (!popup) {
+      const link = document.createElement('a');
+      link.href = waUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
     }
   };
 
@@ -218,16 +227,16 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     e.preventDefault();
     setReviewStatus(null);
     if (!hasMinLetters(reviewName, 2)) {
-      setReviewStatus({ type: 'error', msg: 'Please enter your full name.' });
+      setReviewStatus({ type: 'error', msg: 'Please enter your full name (minimum 2 characters).' });
       return;
     }
     if (!reviewComment.trim() || reviewComment.trim().length < 8) {
-      setReviewStatus({ type: 'error', msg: 'Please write a short experience note (min 8 characters).' });
+      setReviewStatus({ type: 'error', msg: 'Please write at least 8 characters about your experience.' });
       return;
     }
     setReviewSubmitting(true);
     try {
-      const created = await submitProductReview({
+      const res = await submitProductReview({
         productId: product.id,
         reviewerName: reviewName.trim(),
         location: reviewLocation.trim() || 'Maharashtra, India',
@@ -235,16 +244,16 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         rating: reviewRating,
         comment: reviewComment.trim(),
       });
-      if (created) {
-        setReviews((prev) => [created, ...prev]);
+      if (res && res.success !== false && res.data) {
+        setReviews((prev) => [res.data, ...prev]);
         setReviewName('');
         setReviewLocation('');
         setReviewComment('');
         setReviewRating(5);
-        setReviewStatus({ type: 'success', msg: 'Thank you! Your verified review has been published.' });
+        setReviewStatus({ type: 'success', msg: 'Thank you! Your star rating & review has been published.' });
         if (onReviewAdded) onReviewAdded();
       } else {
-        setReviewStatus({ type: 'error', msg: 'Could not save review right now.' });
+        setReviewStatus({ type: 'error', msg: res?.message || 'Could not save review right now.' });
       }
     } finally {
       setReviewSubmitting(false);
@@ -259,8 +268,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     });
   };
 
-  const rawWaPhone = (companyInfo?.phone || '918999323908').replace(/\D/g, '');
-  const fullWaPhone = rawWaPhone.length === 10 ? `91${rawWaPhone}` : rawWaPhone;
+  const currentPackLabel = selectedPack || product.variants?.[0] || 'Standard Pack';
 
   return (
     <div className="bg-slate-50 dark:bg-slate-950 min-h-screen pb-16">
@@ -271,7 +279,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         </div>
       )}
 
-      {/* Top Breadcrumb Bar (Amazon style) */}
+      {/* Top Breadcrumb Bar */}
       <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -343,29 +351,23 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         </div>
       </div>
 
-      {/* Main Amazon-Style Two-Column Product Stage */}
+      {/* Main Two-Column Product Showcase */}
       <div className="max-w-7xl mx-auto px-4 pt-6 space-y-10">
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-4 sm:p-6 lg:p-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* LEFT GALLERY: Vertical Multi-Angle Thumbnails + Pure White Studio View */}
-            <div className="lg:col-span-6 lg:sticky lg:top-24">
+            {/* LEFT GALLERY: Multi-Angle Product Images ONLY (Front, Back/Composition, Top Cap & Seal) */}
+            <div className="lg:col-span-6 lg:sticky lg:top-24 space-y-4">
               <div className="flex flex-col-reverse sm:flex-row gap-3 sm:gap-4">
                 {/* Vertical Thumbnails Strip (Desktop) / Horizontal (Mobile) */}
                 <div className="flex sm:flex-col gap-2.5 overflow-x-auto sm:overflow-visible pb-1 sm:pb-0 sm:w-20 shrink-0">
                   {galleryImages.map((imgUrl, idx) => {
-                    const isSelected = activeMedia === 'image' && activeImgIndex === idx;
+                    const isSelected = activeImgIndex === idx;
                     return (
                       <button
                         key={`${imgUrl}-${idx}`}
                         type="button"
-                        onClick={() => {
-                          setActiveMedia('image');
-                          setActiveImgIndex(idx);
-                        }}
-                        onMouseEnter={() => {
-                          setActiveMedia('image');
-                          setActiveImgIndex(idx);
-                        }}
+                        onClick={() => setActiveImgIndex(idx)}
+                        onMouseEnter={() => setActiveImgIndex(idx)}
                         className={`group relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-white p-1.5 border-2 transition-all shrink-0 flex items-center justify-center overflow-hidden ${
                           isSelected
                             ? 'border-animex-blue-600 ring-2 ring-animex-blue-600/20 shadow-sm'
@@ -384,81 +386,61 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                       </button>
                     );
                   })}
-
-                  {/* Video Thumbnail in strip (just like Amazon gallery!) */}
-                  {productVideoUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveMedia('video')}
-                      className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-slate-900 p-1.5 border-2 transition-all shrink-0 flex flex-col items-center justify-center text-white overflow-hidden ${
-                        activeMedia === 'video'
-                          ? 'border-animex-orange-500 ring-2 ring-animex-orange-500/30 shadow-md'
-                          : 'border-slate-200 hover:border-animex-orange-400'
-                      }`}
-                      title="Watch Usage & Farmer Demo Video"
-                    >
-                      <PlayCircle className="w-7 h-7 text-animex-orange-400" />
-                      <span className="text-[9px] font-black uppercase tracking-wider mt-1">VIDEO</span>
-                    </button>
-                  )}
                 </div>
 
-                {/* Primary Studio White Image / Inline Video Stage */}
+                {/* Primary Studio White Image Stage */}
                 <div className="flex-1">
-                  {activeMedia === 'video' && productVideoUrl ? (
-                    <div className="aspect-square sm:aspect-[4/3] w-full rounded-2xl bg-slate-950 border border-slate-200 dark:border-slate-700 overflow-hidden shadow-inner flex items-center justify-center">
-                      {productVideoUrl.endsWith('.mp4') || productVideoUrl.endsWith('.webm') ? (
-                        <video src={productVideoUrl} controls autoPlay className="w-full h-full object-contain" />
-                      ) : (
-                        <iframe
-                          src={productVideoUrl}
-                          title={`${product.title} Video`}
-                          className="w-full h-full"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                        />
-                      )}
-                    </div>
-                  ) : (
-                    <div
-                      onClick={() => setFullImagePreview(true)}
-                      className="group relative aspect-square w-full rounded-2xl bg-white border border-slate-200/90 p-6 sm:p-10 flex items-center justify-center cursor-zoom-in overflow-hidden shadow-inner"
-                      title="Click to inspect full high-resolution view"
-                    >
-                      <img
-                        src={currentImg}
-                        alt={product.title}
-                        className="max-w-full max-h-[420px] object-contain group-hover:scale-105 transition-transform duration-300"
-                      />
+                  <div
+                    onClick={() => setFullImagePreview(true)}
+                    className="group relative aspect-square w-full rounded-2xl bg-white border border-slate-200/90 p-6 sm:p-10 flex items-center justify-center cursor-zoom-in overflow-hidden shadow-inner"
+                    title="Click to inspect full high-resolution view"
+                  >
+                    <img
+                      src={currentImg}
+                      alt={product.title}
+                      className="max-w-full max-h-[420px] object-contain group-hover:scale-105 transition-transform duration-300"
+                    />
 
-                      <div className="absolute top-3 left-3 bg-slate-900/80 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full">
-                        {ANGLE_LABELS[activeImgIndex] || `View ${activeImgIndex + 1}`} ({activeImgIndex + 1}/{galleryImages.length})
-                      </div>
-
-                      <div className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 bg-slate-100 hover:bg-animex-blue-600 hover:text-white text-slate-700 text-[11px] font-bold px-3 py-1.5 rounded-full border border-slate-200 shadow-sm transition-colors">
-                        <Maximize2 className="w-3.5 h-3.5" />
-                        <span>Click to zoom full view</span>
-                      </div>
+                    <div className="absolute top-3 left-3 bg-slate-900/80 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full">
+                      {ANGLE_LABELS[activeImgIndex] || `View ${activeImgIndex + 1}`} ({activeImgIndex + 1}/{galleryImages.length})
                     </div>
-                  )}
+
+                    <div className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 bg-slate-100 hover:bg-animex-blue-600 hover:text-white text-slate-700 text-[11px] font-bold px-3 py-1.5 rounded-full border border-slate-200 shadow-sm transition-colors">
+                      <Maximize2 className="w-3.5 h-3.5" />
+                      <span>Click for full view</span>
+                    </div>
+                  </div>
 
                   <p className="text-center text-[11px] text-slate-400 font-semibold mt-2.5">
-                    Hover or tap thumbnails to view Front Studio, Composition Label &amp; Top Tamper Seal
+                    Hover or tap angle thumbnails to view Front Studio, Composition Label &amp; Top Cap
                   </p>
+                </div>
+              </div>
+
+              {/* Veterinary Trust Highlights (Quality & Advisory Only — No Delivery Service) */}
+              <div className="grid grid-cols-3 gap-2.5 pt-1">
+                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 flex flex-col items-center text-center gap-1">
+                  <ShieldCheck className="w-5 h-5 text-animex-blue-600" />
+                  <span className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">ISO &amp; GMP Certified</span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 flex flex-col items-center text-center gap-1">
+                  <FlaskConical className="w-5 h-5 text-emerald-600" />
+                  <span className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">Lab Assayed Batch</span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 flex flex-col items-center text-center gap-1">
+                  <Stethoscope className="w-5 h-5 text-animex-orange-500" />
+                  <span className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">Vet Advisory Desk</span>
                 </div>
               </div>
             </div>
 
-            {/* RIGHT DETAILS: Complete Commercial & Clinical Info */}
+            {/* RIGHT DETAILS: Complete Original ANIMEX Specifications, Advantages, Dosages & User Ratings */}
             <div className="lg:col-span-6 space-y-5">
               <div className="space-y-2 border-b border-slate-100 dark:border-slate-800 pb-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <button
-                    onClick={() => onNavigateTab('about')}
-                    className="text-xs font-extrabold text-animex-blue-600 dark:text-sky-400 hover:underline"
-                  >
-                    Visit ANIMEX Veterinary Brand Store ›
-                  </button>
+                  <span className="text-[11px] font-black uppercase tracking-wider text-animex-orange-600 bg-animex-orange-50 border border-animex-orange-200 px-2.5 py-0.5 rounded-full">
+                    {product.category} Specifications
+                  </span>
                   <div className="flex items-center gap-1.5">
                     {product.isBestSeller && (
                       <span className="bg-amber-500 text-white text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full">
@@ -482,60 +464,69 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   </p>
                 )}
 
+                {/* Real User Rating Row — Strictly Driven by Submitted Customer/Vet Reviews */}
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <button
                     type="button"
                     onClick={() => reviewsSectionRef.current?.scrollIntoView({ behavior: 'smooth' })}
-                    className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:text-animex-blue-600"
+                    className="inline-flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 px-3 py-1 rounded-xl text-xs font-extrabold text-amber-800 dark:text-amber-300 hover:border-amber-400 transition-colors cursor-pointer"
                   >
-                    <span>{avgRating.toFixed(1)}</span>
-                    <span className="flex items-center text-amber-400">
-                      {[...Array(5)].map((_, idx) => (
-                        <Star
-                          key={idx}
-                          className={`w-3.5 h-3.5 ${
-                            idx < Math.round(avgRating) ? 'fill-amber-400 text-amber-400' : 'text-slate-300'
-                          }`}
-                        />
-                      ))}
-                    </span>
-                    <span className="text-animex-blue-600 dark:text-sky-400 underline">
-                      ({totalReviews} verified reviews)
-                    </span>
+                    {hasRatings ? (
+                      <>
+                        <span>{avgRating.toFixed(1)}</span>
+                        <span className="flex items-center text-amber-400">
+                          {[...Array(5)].map((_, idx) => (
+                            <Star
+                              key={idx}
+                              className={`w-3.5 h-3.5 ${
+                                idx < Math.round(avgRating) ? 'fill-amber-400 text-amber-400' : 'text-slate-300'
+                              }`}
+                            />
+                          ))}
+                        </span>
+                        <span className="text-slate-600 dark:text-slate-300 font-semibold">
+                          ({totalReviews} User {totalReviews === 1 ? 'Review' : 'Reviews'})
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Star className="w-3.5 h-3.5 text-amber-500" />
+                        <span>No ratings yet — Click to Rate This Product</span>
+                      </>
+                    )}
                   </button>
-                  <span className="text-slate-300">•</span>
-                  <span className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 rounded-full">
-                    ✓ In Stock — Ready for Dispatch
+                  <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-xl">
+                    ✓ Veterinary Feed Supplement • Quality Tested
                   </span>
                 </div>
               </div>
 
-              {/* Dynamic Single-Pack Price Block (Amazon style) */}
-              <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 space-y-1.5">
+              {/* Dynamic Single-Pack Indicative MRP */}
+              <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 space-y-1">
                 <div className="flex flex-wrap items-baseline gap-3">
-                  <span className="text-3xl font-black text-slate-900 dark:text-white">
-                    {activePackMrp || product.mrp || 'Quote on Request'}
+                  <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                    {activePackMrp || product.mrp || 'Rate on Request'}
                   </span>
                   {selectedPack && (
-                    <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 bg-emerald-100/70 dark:bg-emerald-950/60 px-2.5 py-1 rounded-lg">
-                      Pack: {selectedPack}
+                    <span className="text-xs font-extrabold text-animex-blue-700 dark:text-sky-300 bg-animex-blue-50 dark:bg-slate-800 border border-animex-blue-200 dark:border-slate-700 px-2.5 py-1 rounded-lg">
+                      Selected Pack: {selectedPack}
                     </span>
                   )}
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
-                  Indicative Veterinary MRP (Veterinary Feed Supplement — Exempt / Nil GST as applicable). Wholesale &amp; distributor margin rates available on quotation.
+                  Indicative Veterinary MRP (Veterinary Feed Supplement). Contact nearby authorized medical / stockist or corporate desk for bulk rates.
                 </p>
               </div>
 
-              {/* Interactive Pack Sizes Selector */}
+              {/* Interactive Available Pack Sizes */}
               {product.variants && product.variants.length > 0 && (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
                       <Package className="w-4 h-4 text-animex-orange-500" />
-                      <span>Select Pack Size / Variant:</span>
+                      <span>Available Pack Sizes:</span>
                     </span>
-                    <span className="font-extrabold text-animex-blue-600 dark:text-sky-400">{selectedPack}</span>
+                    <span className="font-extrabold text-animex-blue-600 dark:text-sky-400">{currentPackLabel}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {product.variants.map((v) => {
@@ -565,9 +556,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 </div>
               )}
 
-              {/* Target Species Pills */}
+              {/* Target Animals */}
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-extrabold uppercase text-slate-500 mr-1">For Animals:</span>
+                <span className="text-[11px] font-extrabold uppercase text-slate-500 mr-1">Target Animals:</span>
                 {(product.targetAnimals || []).map((animal) => (
                   <span
                     key={animal}
@@ -578,27 +569,54 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 ))}
               </div>
 
-              {/* Amazon-style 4-Icon ANIMEX Guarantee Strip */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 flex flex-col items-center text-center gap-1">
-                  <ShieldCheck className="w-5 h-5 text-animex-blue-600" />
-                  <span className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">ISO &amp; GMP Quality</span>
+              {/* Description */}
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                {product.description || product.summary}
+              </p>
+
+              {/* Key Clinical Benefits / Advantages (Restored from ANIMEX Modal) */}
+              {product.benefits && product.benefits.length > 0 && (
+                <div className="space-y-2 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                  <h2 className="text-xs font-black uppercase text-animex-orange-600 flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4" />
+                    <span>Key Clinical Benefits &amp; Advantages</span>
+                  </h2>
+                  <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+                    {product.benefits.map((b, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                        <span>{b}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 flex flex-col items-center text-center gap-1">
-                  <FlaskConical className="w-5 h-5 text-emerald-600" />
-                  <span className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">Lab Assayed Batch</span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 flex flex-col items-center text-center gap-1">
-                  <Truck className="w-5 h-5 text-animex-orange-500" />
-                  <span className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">Pan-India Supply</span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 flex flex-col items-center text-center gap-1">
-                  <Stethoscope className="w-5 h-5 text-purple-600" />
-                  <span className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">Vet Advisory Desk</span>
-                </div>
+              )}
+
+              {/* Recommended Dosage & Directions (Restored from ANIMEX Modal) */}
+              <div className="bg-animex-blue-50 dark:bg-slate-800 p-4 rounded-2xl border border-animex-blue-200 dark:border-slate-700 text-xs space-y-1">
+                <span className="font-extrabold text-animex-blue-600 dark:text-sky-400 uppercase tracking-wider block">
+                  Recommended Dosage &amp; Directions:
+                </span>
+                <p className="text-slate-700 dark:text-slate-200 font-semibold leading-relaxed">
+                  {product.dosage}
+                </p>
               </div>
 
-              {/* Primary CTA Buttons */}
+              {/* Storage, Shelf Life & Veterinary Safety Notice (Restored from ANIMEX Modal) */}
+              <div className="bg-amber-50/80 dark:bg-amber-950/20 p-4 rounded-2xl border border-amber-200/80 dark:border-amber-900/40 text-[11px] space-y-1">
+                <div className="font-extrabold text-amber-800 dark:text-amber-300 uppercase tracking-wider">
+                  Storage, Shelf Life &amp; Safety Notice
+                </div>
+                <p className="text-slate-700 dark:text-slate-300">
+                  {product.storageInfo ||
+                    'Store in a cool, dry place away from direct sunlight. Keep container tightly closed. Shelf Life: 24 Months.'}
+                </p>
+                <p className="font-bold text-amber-900 dark:text-amber-200">
+                  Veterinary Feed Supplement — Not for Human or Medicinal Use. Consult a registered veterinarian for clinical cases.
+                </p>
+              </div>
+
+              {/* Primary Advisory & Stockist Actions */}
               <div className="flex flex-col sm:flex-row gap-3 pt-1">
                 <button
                   type="button"
@@ -606,7 +624,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   className="flex-1 bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white font-black text-xs sm:text-sm py-3.5 px-5 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition-transform hover:-translate-y-0.5 cursor-pointer"
                 >
                   <MessageSquare className="w-4 h-4 fill-current" />
-                  <span>Order / Dealer Rate on WhatsApp</span>
+                  <span>Direct Inquiry on WhatsApp</span>
                 </button>
                 <button
                   type="button"
@@ -617,97 +635,102 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   <span>Find Nearby Medical / Stockist</span>
                 </button>
               </div>
-
-              {/* About This Product / Key Clinical Benefits (Amazon bullet section) */}
-              <div className="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-2.5">
-                <h2 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-animex-orange-500" />
-                  <span>About this Formulation</span>
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {product.description || product.summary}
-                </p>
-                {product.benefits && product.benefits.length > 0 && (
-                  <ul className="space-y-1.5 pt-1">
-                    {product.benefits.map((b, i) => (
-                      <li key={i} className="text-xs text-slate-700 dark:text-slate-200 flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                        <span>{b}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
             </div>
           </div>
         </div>
 
-        {/* Composition, Dosage & Storage Details Card */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 space-y-4">
-            <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+        {/* Full Active Ingredients & Composition Table (Restored from ANIMEX Modal) */}
+        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 sm:p-7 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
               <FileText className="w-5 h-5 text-animex-blue-600" />
-              <span>Active Composition &amp; Nutritional Analysis</span>
+              <span>Active Composition (Per Serving)</span>
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {(product.ingredients || []).map((ing, i) => (
-                <div
-                  key={i}
-                  className="bg-slate-50 dark:bg-slate-800/70 px-4 py-3 rounded-xl border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-2 text-xs"
-                >
-                  <span className="font-bold text-slate-800 dark:text-slate-200">{ing.name}</span>
-                  <span className="font-mono font-black text-animex-blue-600 dark:text-sky-400 shrink-0">
-                    {ing.quantity}
+            {product.diseases && product.diseases.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-bold text-slate-400 uppercase">Supports:</span>
+                {product.diseases.map((d) => (
+                  <span
+                    key={d}
+                    className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full capitalize"
+                  >
+                    {d.replace(/-/g, ' ')}
                   </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 space-y-4">
-            <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <Stethoscope className="w-5 h-5 text-emerald-600" />
-              <span>Dosage &amp; Storage Directions</span>
-            </h2>
-            <div className="bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 rounded-2xl p-4 text-xs sm:text-sm text-emerald-950 dark:text-emerald-200 font-semibold leading-relaxed">
-              {product.dosage}
-            </div>
-            {product.storageInfo && (
-              <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-xs text-slate-600 dark:text-slate-300">
-                <strong className="text-slate-900 dark:text-white block mb-1">Storage &amp; Shelf Life</strong>
-                {product.storageInfo}
+                ))}
               </div>
             )}
           </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            {(product.ingredients || []).map((ing, i) => (
+              <div
+                key={i}
+                className="bg-slate-50 dark:bg-slate-800/70 px-4 py-3 rounded-xl border border-slate-200/80 dark:border-slate-700 flex flex-col justify-between gap-1 text-xs"
+              >
+                <span className="font-bold text-slate-700 dark:text-slate-200">{ing.name}</span>
+                <span className="font-mono font-black text-animex-orange-600 dark:text-animex-orange-400">
+                  {ing.quantity}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
 
-        {/* Direct Quotation & WhatsApp Inquiry Box */}
+        {/* Direct Corporate Desk / WhatsApp Inquiry Form (Restored from ANIMEX Modal) */}
         <div
           ref={inquirySectionRef}
-          className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl space-y-4 border border-slate-800"
+          className="bg-gradient-to-r from-animex-blue-900 via-slate-900 to-animex-blue-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl space-y-4 border border-slate-800"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black flex items-center gap-2">
-                <MessageSquare className="w-5 h-5 text-emerald-400" />
-                <span>Request Bulk Rate / Dealer Quotation on WhatsApp</span>
-              </h2>
+              <h2 className="text-lg font-black">Request Dealer Quotation / Product Inquiry</h2>
               <p className="text-xs text-slate-300">
-                Selected Formulation: <strong>{product.title}</strong> ({selectedPack}) — Official Desk: +{fullWaPhone}
+                Selected Pack Size: <strong>{currentPackLabel}</strong>
+                {activePackMrp || product.mrp ? ` • MRP: ${activePackMrp || product.mrp}` : ''}
               </p>
             </div>
+            <a
+              href={getProductWhatsAppUrl(product, currentPackLabel, companyInfo?.phone)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-md hover:scale-105 transition-all shrink-0"
+            >
+              <MessageSquare className="w-4 h-4 fill-current" />
+              <span>Direct WhatsApp Chat</span>
+            </a>
           </div>
 
           {submitted ? (
-            <div className="bg-emerald-500/20 border border-emerald-500/40 rounded-2xl p-4 text-xs text-emerald-200 font-bold flex flex-wrap items-center justify-between gap-3">
-              <span>Inquiry logged cleanly! Click below if WhatsApp didn't open automatically.</span>
-              <button
-                type="button"
-                onClick={() => setSubmitted(false)}
-                className="bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-xl font-bold"
-              >
-                Send Another Quote
-              </button>
+            <div className="bg-emerald-500/20 border border-emerald-400 text-emerald-200 p-4 rounded-2xl text-xs space-y-3">
+              <div className="flex items-start gap-2 font-bold">
+                <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
+                <span>
+                  Inquiry for {product.title} ({currentPackLabel}) saved to ANIMEX Portal and ready on WhatsApp!
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {lastWaUrl && (
+                  <a
+                    href={lastWaUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold px-4 py-2 rounded-xl transition-all shadow-md"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5 fill-current" />
+                    <span>Open WhatsApp Chat Now</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSubmitted(false);
+                    setInquiryName('');
+                    setInquiryPhone('');
+                  }}
+                  className="bg-white/10 hover:bg-white/20 text-white px-3 py-2 rounded-xl font-bold"
+                >
+                  Send Another
+                </button>
+              </div>
             </div>
           ) : (
             <form onSubmit={handleInquirySubmit} noValidate className="space-y-3">
@@ -740,102 +763,23 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                       setInquiryPhone(sanitizePhoneDigits(e.target.value));
                       setInquiryError('');
                     }}
-                    placeholder="10-Digit WhatsApp Mobile *"
+                    placeholder="10-Digit Mobile *"
                     className="w-full bg-transparent px-3 py-3 text-xs text-white placeholder-slate-400 font-mono focus:outline-none"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-black text-xs py-3 px-4 rounded-xl shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                  className="bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-600 text-white font-black text-xs py-3 px-4 rounded-xl shadow-md flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <MessageSquare className="w-4 h-4 fill-current" />
-                  <span>Send on WhatsApp Now</span>
+                  <span>Send Inquiry on WhatsApp</span>
                 </button>
               </div>
             </form>
           )}
         </div>
 
-        {/* Amazon-Style Bottom Carousel: Related Category & SubCategory Products */}
-        {relatedProducts.length > 0 && (
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 p-5 sm:p-7 space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-                  Related Products in {product.subCategory || product.category}
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Explore complementary ANIMEX veterinary formulations in this category &amp; sub-category
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => scrollRelated('left')}
-                  className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-animex-blue-600 hover:text-white text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center transition-colors shadow-sm"
-                  title="Scroll Left"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollRelated('right')}
-                  className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-animex-blue-600 hover:text-white text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center transition-colors shadow-sm"
-                  title="Scroll Right"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            <div
-              ref={relatedScrollRef}
-              className="flex gap-4 overflow-x-auto pb-2 scroll-smooth snap-x"
-            >
-              {relatedProducts.map((rp) => (
-                <div
-                  key={rp.id}
-                  onClick={() => onSelectProduct(rp)}
-                  className="snap-start shrink-0 w-52 sm:w-56 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 hover:border-animex-blue-500 hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col group"
-                >
-                  <div className="h-44 bg-white p-4 border-b border-slate-100 flex items-center justify-center">
-                    <img
-                      src={rp.image}
-                      alt={rp.title}
-                      className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
-                    />
-                  </div>
-                  <div className="p-3.5 flex-1 flex flex-col justify-between gap-2">
-                    <div className="space-y-1">
-                      <span className="inline-block text-[10px] font-extrabold text-animex-blue-600 dark:text-sky-400 bg-animex-blue-50 dark:bg-slate-800 px-2 py-0.5 rounded-md truncate max-w-full">
-                        {rp.subCategory || rp.category}
-                      </span>
-                      <h3 className="text-xs font-extrabold text-slate-900 dark:text-white line-clamp-2 group-hover:text-animex-blue-600">
-                        {rp.title}
-                      </h3>
-                    </div>
-                    <div className="space-y-1 pt-1 border-t border-slate-100 dark:border-slate-700/70">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-black text-emerald-700 dark:text-emerald-400">
-                          {getPackMrpDisplay(rp) || 'Ask Rate'}
-                        </span>
-                        <span className="flex items-center gap-0.5 text-amber-500 font-bold">
-                          <Star className="w-3 h-3 fill-amber-400" />
-                          {(rp.rating || 4.8).toFixed(1)}
-                        </span>
-                      </div>
-                      <p className="text-[10px] text-slate-400 truncate">
-                        {rp.variants?.[0] || 'Standard Pack'}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Farmer & Veterinarian Reviews Section */}
+        {/* User-Driven Ratings & Reviews Section */}
         <div
           ref={reviewsSectionRef}
           className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 sm:p-8 space-y-5"
@@ -843,10 +787,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
               <Star className="w-5 h-5 fill-amber-400 text-amber-400" />
-              <span>Customer &amp; Veterinary Reviews ({reviews.length})</span>
+              <span>Customer &amp; Veterinary Reviews ({totalReviews})</span>
             </h2>
-            <span className="text-xs font-extrabold text-amber-600 dark:text-amber-400">
-              Average Rating: {avgRating.toFixed(1)} / 5.0
+            <span className="text-xs font-extrabold text-amber-700 dark:text-amber-400">
+              {hasRatings ? `User Rating: ${avgRating.toFixed(1)} / 5.0` : 'Awaiting First User Rating'}
             </span>
           </div>
 
@@ -854,7 +798,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             <p className="text-xs text-slate-400">Loading reviews...</p>
           ) : reviews.length === 0 ? (
             <p className="text-xs text-slate-500">
-              No reviews yet. Be the first farmer or veterinarian to share field results!
+              No reviews yet for this product. Farmers, dairy owners, and veterinarians can rate this formulation below!
             </p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -890,14 +834,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             </div>
           )}
 
-          {/* Review Form */}
+          {/* Interactive Star Rating & Review Form (Users set the rating) */}
           <form
             onSubmit={handleReviewSubmit}
             className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-black text-slate-900 dark:text-white">
-                Write a Verified Review
+                Rate This Product &amp; Share Your Experience ({reviewRating} / 5 Stars)
               </span>
               <div className="flex items-center gap-1">
                 {[1, 2, 3, 4, 5].map((starVal) => (
@@ -905,10 +849,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     type="button"
                     key={starVal}
                     onClick={() => setReviewRating(starVal)}
-                    className="p-0.5 hover:scale-110 transition-transform"
+                    className="p-0.5 hover:scale-110 transition-transform cursor-pointer"
+                    title={`Give ${starVal} star${starVal > 1 ? 's' : ''}`}
                   >
                     <Star
-                      className={`w-4 h-4 ${
+                      className={`w-5 h-5 ${
                         starVal <= reviewRating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'
                       }`}
                     />
@@ -962,7 +907,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 type="text"
                 value={reviewComment}
                 onChange={(e) => setReviewComment(e.target.value)}
-                placeholder="Share how this formulation helped livestock..."
+                placeholder="Share field results or how this formulation helped livestock..."
                 className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white"
               />
               <button
@@ -970,11 +915,97 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 disabled={reviewSubmitting}
                 className="bg-animex-blue-600 hover:bg-animex-blue-700 text-white font-black px-5 py-2 rounded-xl transition-colors"
               >
-                {reviewSubmitting ? 'Submitting...' : 'Submit Review'}
+                {reviewSubmitting ? 'Submitting...' : 'Submit Rating & Review'}
               </button>
             </div>
           </form>
         </div>
+
+        {/* Related Category & SubCategory Products Horizontal Carousel */}
+        {relatedProducts.length > 0 && (
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 p-5 sm:p-7 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+                  Related Products in {product.subCategory || product.category}
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Other ANIMEX veterinary formulations in this category &amp; sub-category
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => scrollRelated('left')}
+                  className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-animex-blue-600 hover:text-white text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center transition-colors shadow-sm"
+                  title="Scroll Left"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollRelated('right')}
+                  className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-animex-blue-600 hover:text-white text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center transition-colors shadow-sm"
+                  title="Scroll Right"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div
+              ref={relatedScrollRef}
+              className="flex gap-4 overflow-x-auto pb-2 scroll-smooth snap-x"
+            >
+              {relatedProducts.map((rp) => {
+                const rpHasRating = Number(rp.reviewCount || 0) > 0 && Number(rp.rating || 0) > 0;
+                return (
+                  <div
+                    key={rp.id}
+                    onClick={() => onSelectProduct(rp)}
+                    className="snap-start shrink-0 w-52 sm:w-56 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 hover:border-animex-blue-500 hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col group"
+                  >
+                    <div className="h-44 bg-white p-4 border-b border-slate-100 flex items-center justify-center">
+                      <img
+                        src={rp.image}
+                        alt={rp.title}
+                        className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </div>
+                    <div className="p-3.5 flex-1 flex flex-col justify-between gap-2">
+                      <div className="space-y-1">
+                        <span className="inline-block text-[10px] font-extrabold text-animex-blue-600 dark:text-sky-400 bg-animex-blue-50 dark:bg-slate-800 px-2 py-0.5 rounded-md truncate max-w-full">
+                          {rp.subCategory || rp.category}
+                        </span>
+                        <h3 className="text-xs font-extrabold text-slate-900 dark:text-white line-clamp-2 group-hover:text-animex-blue-600">
+                          {rp.title}
+                        </h3>
+                      </div>
+                      <div className="space-y-1 pt-1 border-t border-slate-100 dark:border-slate-700/70">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="font-black text-emerald-700 dark:text-emerald-400">
+                            {getPackMrpDisplay(rp) || 'Ask Rate'}
+                          </span>
+                          {rpHasRating ? (
+                            <span className="flex items-center gap-0.5 text-amber-600 font-bold">
+                              <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                              {Number(rp.rating).toFixed(1)} ({rp.reviewCount})
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 font-semibold">Rate</span>
+                          )}
+                        </div>
+                        <p className="text-[10px] text-slate-400 truncate">
+                          {rp.variants?.[0] || 'Standard Pack'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Full-Screen High-Res Image Lightbox with Angle Navigation */}

@@ -566,9 +566,15 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                           ))}
                         </div>
                         <div className="inline-flex items-center gap-1 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-md text-[10px] font-black shrink-0">
-                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                          <span>{(product.rating || 5).toFixed(1)}</span>
-                          <span className="text-slate-400 font-semibold">({product.reviewCount || 1})</span>
+                          <Star className={`w-3 h-3 ${(product.reviewCount || 0) > 0 ? 'fill-amber-400 text-amber-400' : 'text-amber-500'}`} />
+                          {(product.reviewCount || 0) > 0 && (product.rating || 0) > 0 ? (
+                            <>
+                              <span>{Number(product.rating).toFixed(1)}</span>
+                              <span className="text-slate-400 font-semibold">({product.reviewCount})</span>
+                            </>
+                          ) : (
+                            <span className="text-slate-500 font-semibold">Rate</span>
+                          )}
                         </div>
                       </div>
 
@@ -652,9 +658,15 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                         </span>
                         <span className="text-[10px] text-slate-400">SKU: {product.sku}</span>
                         <span className="inline-flex items-center gap-1 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-md text-[10px] font-black">
-                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                          <span>{(product.rating || 5).toFixed(1)}</span>
-                          <span className="text-slate-400 font-semibold">({product.reviewCount || 1})</span>
+                          <Star className={`w-3 h-3 ${(product.reviewCount || 0) > 0 ? 'fill-amber-400 text-amber-400' : 'text-amber-500'}`} />
+                          {(product.reviewCount || 0) > 0 && (product.rating || 0) > 0 ? (
+                            <>
+                              <span>{Number(product.rating).toFixed(1)}</span>
+                              <span className="text-slate-400 font-semibold">({product.reviewCount})</span>
+                            </>
+                          ) : (
+                            <span className="text-slate-500 font-semibold">Rate</span>
+                          )}
                         </span>
                       </div>
 
