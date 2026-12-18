@@ -44,11 +44,17 @@ interface AboutPageProps {
 const toEmbedVideoUrl = (rawUrl: string): string => {
   const url = rawUrl.trim();
   if (!url) return '';
-  const watchMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{6,})/);
+  if (url.includes('youtube.com/embed/')) return url;
+  const watchMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/live\/)([A-Za-z0-9_-]{6,})/);
   if (watchMatch && watchMatch[1]) {
     return `https://www.youtube.com/embed/${watchMatch[1]}`;
   }
   return url;
+};
+
+const isDirectVideoUrl = (rawUrl: string): boolean => {
+  const url = rawUrl.trim();
+  return /\.(mp4|webm|ogg|mov)(\?|$)/i.test(url) || url.startsWith('data:video/');
 };
 
 export const AboutPage: React.FC<AboutPageProps> = ({
@@ -68,34 +74,104 @@ export const AboutPage: React.FC<AboutPageProps> = ({
       : SITE_CONFIG.aboutGallery;
   const mapsUrl = companyInfo.socialLinks?.googleMapsUrl || SITE_CONFIG.socialLinks.googleMapsUrl;
   const cleanPhone = (companyInfo.phone || '8999323908').replace(/\D/g, '').slice(-10);
-  const waUrl = `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(
-    'Hello ANIMEX Animal Health Care Team, I would like company & dealership information.'
-  )}`;
 
-  const coreHighlights = [
-    { label: 'Incorporation Year', value: companyInfo.incorporationDate || '2026', sub: 'ROC Pune Registered' },
-    { label: 'Quality Compliance', value: 'ISO & GMP', sub: 'ISO 9001:2015 Formulations' },
-    { label: 'Product Portfolio', value: `${products.length || 6} Core SKUs`, sub: 'Dairy, Goat, Poultry & Herbal' },
-    { label: 'Central Dispatch Hub', value: 'Kopargaon', sub: 'Ahilyanagar, Maharashtra' },
-  ];
+  const heroBadge = companyInfo.aboutHeroBadge || 'ROC Pune Registered • ISO 9001:2015 & GMP Formulations';
+  const heroDescription =
+    companyInfo.aboutHeroDescription ||
+    'Headquartered in Kopargaon, Maharashtra, ANIMEX Animal Health Care Private Limited develops high bio-availability veterinary nutritional supplements, chelated mineral mixtures, hepato-protective liver tonics, and herbal uterine restoratives engineered for Indian dairy farms, poultry integrators, goat breeders, and veterinary practitioners.';
 
-  const qualitySteps = [
+  const coreHighlights =
+    Array.isArray(companyInfo.aboutHighlights) && companyInfo.aboutHighlights.length > 0
+      ? companyInfo.aboutHighlights
+      : [
+          { label: 'Incorporation Year', value: companyInfo.incorporationDate || '2026', sub: 'ROC Pune Registered' },
+          { label: 'Quality Compliance', value: 'ISO & GMP', sub: 'ISO 9001:2015 Formulations' },
+          { label: 'Product Portfolio', value: `${products.length || 6} Core SKUs`, sub: 'Dairy, Goat, Poultry & Herbal' },
+          { label: 'Central Dispatch Hub', value: 'Kopargaon', sub: 'Ahilyanagar, Maharashtra' },
+        ];
+
+  const storyBadge = companyInfo.aboutStoryBadge || 'Our Purpose & Story';
+  const storyHeading =
+    companyInfo.aboutStoryHeading || 'Empowering Dairy Farmers With Reliable, Research-Backed Animal Nutrition';
+  const storyPara1 =
+    companyInfo.aboutStoryPara1 ||
+    "India's livestock economy depends on healthy dairy animals, resilient goats and sheep, and productive poultry flocks. Post-calving milk fever, mineral deficiencies, liver toxin stress, and seasonal anorexia directly impact rural farm profitability.";
+  const storyPara2 =
+    companyInfo.aboutStoryPara2 ||
+    'Incorporated in Maharashtra under the Ministry of Corporate Affairs (ROC Pune), ANIMEX Animal Health Care Private Limited bridges the gap between clinical veterinary science and practical farm-gate affordability—delivering potent oral calcium gels, liquid vitamin tonics, rumenotorics, and organic chelated mineral mixtures across India.';
+  const storyPill1 = companyInfo.aboutStoryPill1 || 'Veterinarian Recommended Formulas';
+  const storyPill2 = companyInfo.aboutStoryPill2 || 'Fast Regional & Pan-India Dispatch';
+
+  const visionText =
+    companyInfo.aboutVision ||
+    "To become one of India's most trusted veterinary nutrition and herbal animal healthcare companies—recognized by veterinarians, medical stores, and livestock producers for consistent batch quality, transparent pricing, and measurable milk and growth outcomes.";
+
+  const missionPoints =
+    Array.isArray(companyInfo.aboutMissionPoints) && companyInfo.aboutMissionPoints.length > 0
+      ? companyInfo.aboutMissionPoints
+      : [
+          'Formulate high bio-availability calcium, mineral, and herbal supplements that prevent metabolic losses at the farm level.',
+          'Build a reliable network of ethical district stockists and agro-vet retail partners with timely supply and technical guidance.',
+        ];
+
+  const qualityBadge = companyInfo.aboutQualityBadge || 'Pharmaceutical Standards';
+  const qualityTitle = companyInfo.aboutQualityTitle || 'Quality, Bio-Availability & Clinical Safety';
+  const qualitySubtitle =
+    companyInfo.aboutQualitySubtitle ||
+    'Every ANIMEX formulation follows strict veterinary nutrition standards from ingredient screening to sealed dispatch.';
+
+  const defaultPillars = [
     {
-      step: '01',
-      title: 'Raw Material & Potency Assay',
-      desc: 'Bio-available Calcium, organic chelated trace minerals (Cu, Zn, Mn, Co), probiotics, and standardized herbal extracts (Shatavari, Ashwagandha, Jivanti) are screened before blending.',
+      title: 'GMP-Grade Packaging',
+      desc: 'Hygienic bottling and sealed packaging lines designed to preserve potency and shelf stability.',
     },
     {
-      step: '02',
-      title: 'Hygienic Batch Formulation & Chelation',
-      desc: 'Controlled liquid stabilization, high-density oral gel emulsification, and trace mineral micro-blending ensure uniform active concentration in every pack size.',
+      title: 'Chelated Nutrition',
+      desc: 'Amino-acid chelated trace minerals engineered for superior rumen and intestinal absorption.',
     },
     {
-      step: '03',
-      title: 'Sealed Stability & Field Verification',
-      desc: 'Tamper-evident HDPE bottles, single-dose tubes, and moisture-barrier buckets carry batch SKU traceability, clinical dosage tables, and veterinarian-backed field performance.',
+      title: 'Residue-Free Actives',
+      desc: 'Standardized herbal galactagogues and hepatoprotectives safe for lactating dairy animals.',
+    },
+    {
+      title: 'Batch Traceability',
+      desc: 'Clear SKU codes, composition tables, and veterinary dosage guidelines on every pack.',
     },
   ];
+  const qualityPillars =
+    Array.isArray(companyInfo.aboutQualityPillars) && companyInfo.aboutQualityPillars.length > 0
+      ? companyInfo.aboutQualityPillars
+      : defaultPillars;
+
+  const qualitySteps =
+    Array.isArray(companyInfo.aboutQualitySteps) && companyInfo.aboutQualitySteps.length > 0
+      ? companyInfo.aboutQualitySteps
+      : [
+          {
+            step: '01',
+            title: 'Raw Material & Potency Assay',
+            desc: 'Bio-available Calcium, organic chelated trace minerals (Cu, Zn, Mn, Co), probiotics, and standardized herbal extracts (Shatavari, Ashwagandha, Jivanti) are screened before blending.',
+          },
+          {
+            step: '02',
+            title: 'Hygienic Batch Formulation & Chelation',
+            desc: 'Controlled liquid stabilization, high-density oral gel emulsification, and trace mineral micro-blending ensure uniform active concentration in every pack size.',
+          },
+          {
+            step: '03',
+            title: 'Sealed Stability & Field Verification',
+            desc: 'Tamper-evident HDPE bottles, single-dose tubes, and moisture-barrier buckets carry batch SKU traceability, clinical dosage tables, and veterinarian-backed field performance.',
+          },
+        ];
+
+  const galleryBadge = companyInfo.aboutGalleryBadge || 'Infrastructure & Operations';
+  const galleryTitle = companyInfo.aboutGalleryTitle || 'Office, Quality & Field Gallery';
+  const gallerySubtitle = companyInfo.aboutGallerySubtitle || 'Representative facility & operations showcase';
+
+  const ctaTitle = companyInfo.aboutCtaTitle || 'Partner With ANIMEX for Territory Distribution or Dairy Herd Supply';
+  const ctaSubtitle =
+    companyInfo.aboutCtaSubtitle ||
+    'Get official wholesale rate cards, promotional leaflets, and priority dispatch directly from our Kopargaon depot.';
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 space-y-14">
@@ -105,7 +181,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           <div className="lg:col-span-7 space-y-4">
             <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 px-3.5 py-1.5 rounded-full text-xs font-extrabold text-emerald-300">
               <ShieldCheck className="w-4 h-4 shrink-0" />
-              <span>ROC Pune Registered • ISO 9001:2015 &amp; GMP Formulations</span>
+              <span>{heroBadge}</span>
             </div>
 
             <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black font-sans tracking-tight leading-tight">
@@ -113,7 +189,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
             </h1>
 
             <p className="text-xs sm:text-base text-slate-200 leading-relaxed">
-              Headquartered in Kopargaon, Maharashtra, ANIMEX Animal Health Care Private Limited develops high bio-availability veterinary nutritional supplements, chelated mineral mixtures, hepato-protective liver tonics, and herbal uterine restoratives engineered for Indian dairy farms, poultry integrators, goat breeders, and veterinary practitioners.
+              {heroDescription}
             </p>
 
             <div className="flex flex-wrap gap-2 pt-1">
@@ -179,21 +255,21 @@ export const AboutPage: React.FC<AboutPageProps> = ({
         <div className="lg:col-span-6 bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
           <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-animex-blue-700 dark:text-sky-400 bg-animex-blue-50 dark:bg-sky-950/50 px-3 py-1.5 rounded-full">
             <HeartHandshake className="w-4 h-4" />
-            <span>Our Purpose &amp; Story</span>
+            <span>{storyBadge}</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-snug">
-            Empowering Dairy Farmers With Reliable, Research-Backed Animal Nutrition
+            {storyHeading}
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            India&apos;s livestock economy depends on healthy dairy animals, resilient goats and sheep, and productive poultry flocks. Post-calving milk fever, mineral deficiencies, liver toxin stress, and seasonal anorexia directly impact rural farm profitability.
+            {storyPara1}
           </p>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Incorporated in Maharashtra under the Ministry of Corporate Affairs (ROC Pune), ANIMEX Animal Health Care Private Limited bridges the gap between clinical veterinary science and practical farm-gate affordability—delivering potent oral calcium gels, liquid vitamin tonics, rumenotorics, and organic chelated mineral mixtures across India.
+            {storyPara2}
           </p>
           <div className="grid grid-cols-2 gap-3 pt-2">
             {[
-              { icon: Stethoscope, label: 'Veterinarian Recommended Formulas' },
-              { icon: Truck, label: 'Fast Regional & Pan-India Dispatch' },
+              { icon: Stethoscope, label: storyPill1 },
+              { icon: Truck, label: storyPill2 },
             ].map((pill, idx) => {
               const Icon = pill.icon;
               return (
@@ -216,7 +292,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               <span>Our Vision</span>
             </div>
             <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-              To become one of India&apos;s most trusted veterinary nutrition and herbal animal healthcare companies—recognized by veterinarians, medical stores, and livestock producers for consistent batch quality, transparent pricing, and measurable milk and growth outcomes.
+              {visionText}
             </p>
           </div>
 
@@ -226,14 +302,12 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               <span>Our Mission</span>
             </div>
             <ul className="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <span>Formulate high bio-availability calcium, mineral, and herbal supplements that prevent metabolic losses at the farm level.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <span>Build a reliable network of ethical district stockists and agro-vet retail partners with timely supply and technical guidance.</span>
-              </li>
+              {missionPoints.map((pt, idx) => (
+                <li key={idx} className="flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <span>{pt}</span>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
@@ -325,50 +399,32 @@ export const AboutPage: React.FC<AboutPageProps> = ({
       <section className="space-y-6">
         <div className="text-center max-w-2xl mx-auto space-y-2">
           <span className="text-xs font-extrabold uppercase tracking-widest text-animex-green-700 dark:text-emerald-400 bg-animex-green-50 dark:bg-emerald-950/50 px-3 py-1 rounded-full">
-            Pharmaceutical Standards
+            {qualityBadge}
           </span>
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-            Quality, Bio-Availability &amp; Clinical Safety
+            {qualityTitle}
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Every ANIMEX formulation follows strict veterinary nutrition standards from ingredient screening to sealed dispatch.
+            {qualitySubtitle}
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {[
-            {
-              icon: Factory,
-              title: 'GMP-Grade Packaging',
-              desc: 'Hygienic bottling and sealed packaging lines designed to preserve potency and shelf stability.',
-              color: 'bg-animex-blue-50 text-animex-blue-700 dark:bg-sky-950/40 dark:text-sky-400',
-            },
-            {
-              icon: Microscope,
-              title: 'Chelated Nutrition',
-              desc: 'Amino-acid chelated trace minerals engineered for superior rumen and intestinal absorption.',
-              color: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400',
-            },
-            {
-              icon: Leaf,
-              title: 'Residue-Free Actives',
-              desc: 'Standardized herbal galactagogues and hepatoprotectives safe for lactating dairy animals.',
-              color: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400',
-            },
-            {
-              icon: CheckCircle2,
-              title: 'Batch Traceability',
-              desc: 'Clear SKU codes, composition tables, and veterinary dosage guidelines on every pack.',
-              color: 'bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-400',
-            },
-          ].map((item, idx) => {
-            const Icon = item.icon;
+          {qualityPillars.map((item, idx) => {
+            const pillarStyles = [
+              { icon: Factory, color: 'bg-animex-blue-50 text-animex-blue-700 dark:bg-sky-950/40 dark:text-sky-400' },
+              { icon: Microscope, color: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400' },
+              { icon: Leaf, color: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400' },
+              { icon: CheckCircle2, color: 'bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-400' },
+            ];
+            const style = pillarStyles[idx % pillarStyles.length];
+            const Icon = style.icon;
             return (
               <div
                 key={idx}
                 className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3"
               >
-                <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${item.color}`}>
+                <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${style.color}`}>
                   <Icon className="w-5 h-5" />
                 </div>
                 <h3 className="text-sm font-black text-slate-900 dark:text-white">{item.title}</h3>
@@ -412,8 +468,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {videoItems.map((vid) => {
             const rawUrl = String(vid.url || '').trim();
-            const isDirect =
-              rawUrl.endsWith('.mp4') || rawUrl.endsWith('.webm') || rawUrl.startsWith('data:video/');
+            const isDirect = isDirectVideoUrl(rawUrl);
             const finalSrc = isDirect ? rawUrl : toEmbedVideoUrl(rawUrl);
             return (
               <div
@@ -458,14 +513,14 @@ export const AboutPage: React.FC<AboutPageProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
             <span className="text-xs font-extrabold uppercase tracking-wider text-animex-orange-600">
-              Infrastructure &amp; Operations
+              {galleryBadge}
             </span>
             <h2 className="text-2xl font-black text-slate-900 dark:text-white mt-0.5">
-              Office, Quality &amp; Field Gallery
+              {galleryTitle}
             </h2>
           </div>
           <span className="text-xs text-slate-500 dark:text-slate-400">
-            Representative facility &amp; operations showcase
+            {gallerySubtitle}
           </span>
         </div>
 
@@ -529,10 +584,10 @@ export const AboutPage: React.FC<AboutPageProps> = ({
       <section className="rounded-3xl bg-gradient-to-r from-animex-blue-800 via-animex-blue-700 to-emerald-800 p-6 sm:p-10 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
         <div className="space-y-2 text-center md:text-left">
           <h2 className="text-xl sm:text-2xl font-black">
-            Partner With ANIMEX for Territory Distribution or Dairy Herd Supply
+            {ctaTitle}
           </h2>
           <p className="text-xs sm:text-sm text-sky-100 max-w-2xl">
-            Get official wholesale rate cards, promotional leaflets, and priority dispatch directly from our Kopargaon depot.
+            {ctaSubtitle}
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">

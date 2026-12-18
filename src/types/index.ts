@@ -84,6 +84,27 @@ export interface CompanyInfo {
   }[];
   directors: { name: string; din: string; designation: string; dateOfAppointment: string }[];
   certifications: string[];
+  aboutHeroBadge?: string;
+  aboutHeroDescription?: string;
+  aboutHighlights?: { label: string; value: string; sub: string }[];
+  aboutStoryBadge?: string;
+  aboutStoryHeading?: string;
+  aboutStoryPara1?: string;
+  aboutStoryPara2?: string;
+  aboutStoryPill1?: string;
+  aboutStoryPill2?: string;
+  aboutVision?: string;
+  aboutMissionPoints?: string[];
+  aboutQualityBadge?: string;
+  aboutQualityTitle?: string;
+  aboutQualitySubtitle?: string;
+  aboutQualityPillars?: { title: string; desc: string }[];
+  aboutQualitySteps?: { step: string; title: string; desc: string }[];
+  aboutGalleryBadge?: string;
+  aboutGalleryTitle?: string;
+  aboutGallerySubtitle?: string;
+  aboutCtaTitle?: string;
+  aboutCtaSubtitle?: string;
 }
 
 export interface Category {

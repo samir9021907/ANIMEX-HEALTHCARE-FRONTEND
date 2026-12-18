@@ -342,6 +342,12 @@ export const App: React.FC = () => {
           if (updated && typeof updated === 'object') setCompanyInfo((prev) => ({ ...prev, ...updated }));
         } catch {}
       }
+      if (e.key === 'animex_live_certificates' && e.newValue) {
+        try {
+          const updated = JSON.parse(e.newValue);
+          if (Array.isArray(updated)) setCertificatesList(updated);
+        } catch {}
+      }
     };
 
     window.addEventListener('storage', handleStorageChange);
