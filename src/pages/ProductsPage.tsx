@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Product, Category, Disease, AnimalType, CompanyInfo } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 import { downloadProductBrochure, downloadFullCatalogPdf, getProductWhatsAppUrl } from '../utils/brochure';
+import { getPackMrpDisplay } from '../utils/productPricing';
 import { 
   Search, 
   Filter, 
@@ -529,7 +530,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                   <div className="p-5 pt-0 space-y-3">
                     {product.mrp && (
                       <div className="text-xs font-black text-animex-green-700 dark:text-emerald-400">
-                        MRP: {product.mrp}
+                        MRP: {getPackMrpDisplay(product)}
                       </div>
                     )}
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
@@ -605,7 +606,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                       </p>
 
                       <div className="text-[11px] text-slate-500 font-medium break-words">
-                        {product.mrp && <span className="text-animex-green-700 dark:text-emerald-400 font-black mr-3">MRP: {product.mrp}</span>}
+                        {product.mrp && <span className="text-animex-green-700 dark:text-emerald-400 font-black mr-3">MRP: {getPackMrpDisplay(product)}</span>}
                         Packs: <strong>{product.variants.join(', ')}</strong>
                       </div>
                     </div>

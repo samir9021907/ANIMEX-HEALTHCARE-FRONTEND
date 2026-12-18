@@ -3,6 +3,7 @@ import { Product, Category, Disease, Testimonial, Blog, CompanyInfo } from '../t
 import { useLanguage } from '../context/LanguageContext';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { getProductWhatsAppUrl, downloadFullCatalogPdf } from '../utils/brochure';
+import { getPackMrpDisplay } from '../utils/productPricing';
 import { 
   ShieldCheck, 
   Sparkles, 
@@ -211,13 +212,13 @@ export const HomePage: React.FC<HomePageProps> = ({
               <div className="absolute -top-3 -right-3 bg-animex-orange-500 text-white text-[10px] font-black uppercase px-3 py-1 rounded-full shadow-md">
                 Featured Product #{currentSlide + 1}
               </div>
-              <div className="h-56 rounded-2xl overflow-hidden mb-4 relative group">
+              <div className="h-56 rounded-2xl overflow-hidden mb-4 relative group bg-white border border-slate-200/80 dark:border-slate-700 flex items-center justify-center p-2">
                 <img
                   src={activeHighlightProduct?.image || heroSlides[currentSlide].image}
                   alt={activeHighlightProduct?.title}
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                  className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-500"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end p-4">
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/15 to-transparent flex items-end p-4">
                   <div>
                     <span className="text-[11px] font-extrabold text-animex-green-400 uppercase tracking-wider block">
                       {activeHighlightProduct?.category}
@@ -229,13 +230,13 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </div>
               </div>
 
-              <div className="space-y-2 text-xs text-slate-200">
+              <div className="space-y-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-animex-green-400 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-animex-green-400 shrink-0" />
                   <span>High bio-availability veterinary formula</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-animex-green-400 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-animex-green-400 shrink-0" />
                   <span>Fast clinical action for peak productivity</span>
                 </div>
               </div>
@@ -531,7 +532,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <div className="p-5 pt-0 space-y-2">
                   {product.mrp && (
                     <div className="text-xs font-black text-animex-green-700 dark:text-emerald-400">
-                      MRP: {product.mrp}
+                      MRP: {getPackMrpDisplay(product)}
                     </div>
                   )}
                   <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">

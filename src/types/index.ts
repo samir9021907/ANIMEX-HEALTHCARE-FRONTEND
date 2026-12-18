@@ -18,6 +18,7 @@ export interface Product {
   isBestSeller: boolean;
   image: string;
   variants: string[];
+  variantMrps?: Record<string, string>;
   benefits: string[];
   ingredients: ProductIngredient[];
   dosage: string;

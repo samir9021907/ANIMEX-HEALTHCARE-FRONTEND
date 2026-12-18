@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Product, ProductReview, CompanyInfo } from '../../types';
 import { downloadProductBrochure, getProductWhatsAppUrl } from '../../utils/brochure';
+import { getPackMrpDisplay } from '../../utils/productPricing';
 import { fetchProductReviews, submitProductReview } from '../../services/api';
 import { SITE_CONFIG } from '../../config/siteConfig';
 import {
@@ -244,13 +245,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             <div className="md:col-span-5 space-y-4">
               <div 
                 onClick={() => setIsImageFullOpen(true)}
-                className="h-56 sm:h-72 rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 relative shadow-inner cursor-pointer group"
+                className="h-56 sm:h-72 rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 relative shadow-inner cursor-pointer group bg-white dark:bg-slate-950 p-3 flex items-center justify-center"
                 title="Click to view full photo"
               >
                 <img
                   src={product.image}
                   alt={product.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
                 />
                 <span className="absolute top-3 left-3 bg-animex-orange-500 text-white text-[10px] font-black uppercase px-3 py-1 rounded-full shadow-md z-10">
                   {product.category}
@@ -313,7 +314,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 </span>
                 {product.mrp && (
                   <span className="text-xs font-black text-animex-blue-700 dark:text-sky-300 bg-animex-blue-50 dark:bg-slate-800 px-3 py-1 rounded-xl border border-animex-blue-100 dark:border-slate-700">
-                    Indicative MRP: {product.mrp}
+                    Indicative MRP: {getPackMrpDisplay(product, currentPack)}
                   </span>
                 )}
               </div>
@@ -387,7 +388,10 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h4 className="text-sm font-black font-sans">Request Dealer Quotation / Bulk Pricing</h4>
-                <p className="text-[11px] text-slate-300">Selected Pack Size: <strong>{currentPack}</strong></p>
+                <p className="text-[11px] text-slate-300">
+                  Selected Pack Size: <strong>{currentPack}</strong>
+                  {product.mrp ? ` • MRP: ${getPackMrpDisplay(product, currentPack)}` : ''}
+                </p>
               </div>
 
               <a
