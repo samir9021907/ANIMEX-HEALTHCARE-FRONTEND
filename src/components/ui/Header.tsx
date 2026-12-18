@@ -186,23 +186,6 @@ export const Header: React.FC<HeaderProps> = ({
               <Search className="w-4 h-4" />
             </button>
 
-            <button
-              onClick={() => {
-                if (onOpenFavorites) onOpenFavorites();
-                else setActiveTab('products');
-              }}
-              className="relative p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-slate-700 hover:text-rose-500 transition-colors border border-slate-200/70 dark:border-slate-700"
-              title="Saved Favorite Products"
-              aria-label="Saved Favorite Products"
-            >
-              <Heart className={`w-4 h-4 ${wishlistCount > 0 ? 'fill-rose-500 text-rose-500' : ''}`} />
-              {wishlistCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center">
-                  {wishlistCount}
-                </span>
-              )}
-            </button>
-
             <a
               href={waHref}
               target="_blank"
