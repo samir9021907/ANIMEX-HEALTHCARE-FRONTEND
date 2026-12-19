@@ -410,19 +410,6 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
       </div>
 
-      {/* Direct Android APK Download Strip */}
-      <div className="max-w-7xl mx-auto px-4 py-5 border-b border-slate-800/80 flex justify-center sm:justify-end">
-        <a
-          href="/downloads/ANIMEX-Vet-App.apk"
-          download="ANIMEX-Vet-App.apk"
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 rounded-xl font-extrabold text-xs shadow-md transition-all cursor-pointer"
-          title="Download ANIMEX Vet Android App (.apk)"
-        >
-          <Download className="w-4 h-4 shrink-0" />
-          <span>Download App</span>
-        </a>
-      </div>
-
       {/* Bottom Disclaimer & Copyright */}
       <div className="max-w-7xl mx-auto px-4 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-[11px] text-slate-500 text-center md:text-left">
         <div>
