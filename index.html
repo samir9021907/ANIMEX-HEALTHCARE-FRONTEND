@@ -2,9 +2,27 @@
 <html lang="en" class="scroll-smooth">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/jpeg" href="/images/logo image.jpg" />
-    <link rel="apple-touch-icon" href="/images/logo image.jpg" />
+    <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f4c81" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="ANIMEX Vet" />
+    <script>
+      window.__animexDeferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__animexDeferredPrompt = e;
+        window.dispatchEvent(new Event('animex-pwa-ready'));
+      });
+      window.addEventListener('appinstalled', function () {
+        window.__animexDeferredPrompt = null;
+        window.dispatchEvent(new Event('animex-pwa-installed'));
+      });
+    </script>
     <title>ANIMEX Animal Health Care Private Limited | Veterinary Healthcare & Animal Feed Supplements</title>
     <meta name="description" content="Animex Animal Health Care Private Limited is a leading manufacturer of premium veterinary health products, mineral mixtures, calcium supplements, liver tonics, and feed supplements for Cattle, Buffalo, Goat, Sheep, Poultry & Pets." />
     <meta name="keywords" content="Veterinary Medicine, Animal Feed Supplements, Calcium Supplement, Mineral Mixture, Liver Tonic, Cattle Healthcare, Poultry Nutrition, Animex Animal Health" />

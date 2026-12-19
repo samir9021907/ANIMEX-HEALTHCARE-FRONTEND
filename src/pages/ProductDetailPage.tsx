@@ -571,23 +571,30 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 </p>
               </div>
 
-              {/* Primary Advisory & Stockist CTAs */}
-              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+              {/* Primary Advisory, Call Now & Stockist CTAs */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                <a
+                  href={`tel:${contactPhone.replace(/\s+/g, '').startsWith('+') ? contactPhone.replace(/\s+/g, '') : `+91${contactPhone.replace(/\D/g, '').slice(-10)}`}`}
+                  className="bg-gradient-to-r from-animex-orange-500 to-amber-500 hover:from-animex-orange-600 hover:to-amber-600 text-white font-black text-xs sm:text-sm py-3.5 px-4 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition-transform hover:-translate-y-0.5"
+                >
+                  <PhoneCall className="w-4 h-4 shrink-0" />
+                  <span>Call Now</span>
+                </a>
                 <button
                   type="button"
                   onClick={() => inquirySectionRef.current?.scrollIntoView({ behavior: 'smooth' })}
-                  className="flex-1 bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white font-black text-xs sm:text-sm py-3.5 px-5 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition-transform hover:-translate-y-0.5 cursor-pointer"
+                  className="bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white font-black text-xs sm:text-sm py-3.5 px-4 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition-transform hover:-translate-y-0.5 cursor-pointer"
                 >
-                  <MessageSquare className="w-4 h-4 fill-current" />
-                  <span>Direct Product / Dealer Inquiry</span>
+                  <MessageSquare className="w-4 h-4 fill-current shrink-0" />
+                  <span>Dealer / WhatsApp</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigateTab('dealer-locator')}
-                  className="bg-animex-blue-600 hover:bg-animex-blue-700 text-white font-black text-xs sm:text-sm py-3.5 px-5 rounded-2xl shadow-md flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="bg-animex-blue-600 hover:bg-animex-blue-700 text-white font-black text-xs sm:text-sm py-3.5 px-4 rounded-2xl shadow-md flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
-                  <MapPin className="w-4 h-4" />
-                  <span>Find Nearby Stockist / Medical</span>
+                  <MapPin className="w-4 h-4 shrink-0" />
+                  <span>Nearby Stockist</span>
                 </button>
               </div>
             </div>
@@ -758,15 +765,24 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 {activePackMrp || product.mrp ? ` • Price: ${activePackMrp || cleanPriceText(product.mrp)}` : ''}
               </p>
             </div>
-            <a
-              href={getProductWhatsAppUrl(product, currentPackLabel, companyInfo?.phone)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-md hover:scale-105 transition-all shrink-0"
-            >
-              <MessageSquare className="w-4 h-4 fill-current" />
-              <span>Direct WhatsApp Chat</span>
-            </a>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <a
+                href={`tel:${contactPhone.replace(/\s+/g, '').startsWith('+') ? contactPhone.replace(/\s+/g, '') : `+91${contactPhone.replace(/\D/g, '').slice(-10)}`}`}
+                className="bg-animex-orange-500 hover:bg-animex-orange-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-md hover:scale-105 transition-all"
+              >
+                <PhoneCall className="w-4 h-4" />
+                <span>Call Now</span>
+              </a>
+              <a
+                href={getProductWhatsAppUrl(product, currentPackLabel, companyInfo?.phone)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-md hover:scale-105 transition-all"
+              >
+                <MessageSquare className="w-4 h-4 fill-current" />
+                <span>Direct WhatsApp Chat</span>
+              </a>
+            </div>
           </div>
 
           {submitted ? (

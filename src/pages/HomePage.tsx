@@ -543,6 +543,13 @@ export const HomePage: React.FC<HomePageProps> = ({
                       Quick View
                     </button>
                     <a
+                      href={`tel:+91${(companyInfo.phone || '8999323908').replace(/\D/g, '').slice(-10)}`}
+                      className="p-2 bg-orange-50 dark:bg-orange-950 text-animex-orange-600 dark:text-orange-400 rounded-xl hover:bg-animex-orange-500 hover:text-white transition-colors"
+                      title="Call Now"
+                    >
+                      <PhoneCall className="w-4 h-4" />
+                    </a>
+                    <a
                       href={getProductWhatsAppUrl(product, undefined, companyInfo.phone)}
                       target="_blank"
                       rel="noreferrer"

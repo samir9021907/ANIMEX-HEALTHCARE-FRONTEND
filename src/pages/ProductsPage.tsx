@@ -18,7 +18,8 @@ import {
   ArrowUpDown,
   Stethoscope,
   Building2,
-  FileText
+  FileText,
+  PhoneCall
 } from 'lucide-react';
 
 interface ProductsPageProps {
@@ -614,6 +615,14 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                       </button>
 
                       <a
+                        href={`tel:+91${(companyInfo?.phone || '8999323908').replace(/\D/g, '').slice(-10)}`}
+                        className="p-2.5 bg-orange-50 dark:bg-orange-950 text-animex-orange-600 dark:text-orange-400 rounded-xl hover:bg-animex-orange-500 hover:text-white transition-colors"
+                        title="Call Now"
+                      >
+                        <PhoneCall className="w-4 h-4" />
+                      </a>
+
+                      <a
                         href={getProductWhatsAppUrl(product, undefined, companyInfo?.phone)}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -692,6 +701,14 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                     >
                       <Download className="w-4 h-4" />
                     </button>
+                    <a
+                      href={`tel:+91${(companyInfo?.phone || '8999323908').replace(/\D/g, '').slice(-10)}`}
+                      className="flex-1 sm:flex-initial bg-animex-orange-500 hover:bg-animex-orange-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-colors"
+                      title="Call Now"
+                    >
+                      <PhoneCall className="w-4 h-4" />
+                      <span>Call Now</span>
+                    </a>
                     <a
                       href={getProductWhatsAppUrl(product, undefined, companyInfo?.phone)}
                       target="_blank"
