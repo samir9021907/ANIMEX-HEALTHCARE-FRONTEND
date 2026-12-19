@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { BrandLogo } from './BrandLogo';
 import { useLanguage } from '../../context/LanguageContext';
 import { isValidEmail, sanitizeEmailInput } from '../../utils/validation';
@@ -25,9 +25,7 @@ import {
   Youtube,
   Instagram,
   Facebook,
-  Smartphone,
-  Monitor,
-  Share
+  Smartphone
 } from 'lucide-react';
 
 interface FooterProps {
@@ -54,43 +52,7 @@ export const Footer: React.FC<FooterProps> = ({
   const [isSubscribing, setIsSubscribing] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
-  const [appInstallModal, setAppInstallModal] = useState<'android' | 'ios' | null>(null);
-  const [canPromptInstall, setCanPromptInstall] = useState<boolean>(
-    typeof window !== 'undefined' && Boolean((window as any).__animexDeferredPrompt)
-  );
-  const [appInstalledNotice, setAppInstalledNotice] = useState<boolean>(false);
   const { t } = useLanguage();
-
-  useEffect(() => {
-    const onReady = () => setCanPromptInstall(true);
-    const onInstalled = () => {
-      setCanPromptInstall(false);
-      setAppInstalledNotice(true);
-    };
-    window.addEventListener('animex-pwa-ready', onReady);
-    window.addEventListener('animex-pwa-installed', onInstalled);
-    return () => {
-      window.removeEventListener('animex-pwa-ready', onReady);
-      window.removeEventListener('animex-pwa-installed', onInstalled);
-    };
-  }, []);
-
-  const handleAndroidAppInstall = async () => {
-    const deferred = (window as any).__animexDeferredPrompt;
-    if (deferred && typeof deferred.prompt === 'function') {
-      try {
-        await deferred.prompt();
-        const choice = await deferred.userChoice;
-        if (choice?.outcome === 'accepted') {
-          (window as any).__animexDeferredPrompt = null;
-          setCanPromptInstall(false);
-          setAppInstalledNotice(true);
-          return;
-        }
-      } catch {}
-    }
-    setAppInstallModal('android');
-  };
 
   const navigateAndScroll = (tab: string) => {
     setActiveTab(tab);
@@ -327,18 +289,15 @@ export const Footer: React.FC<FooterProps> = ({
                   <Download className="w-3.5 h-3.5" />
                   <span>Download Catalog PDF</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-                    if (isIOS) setAppInstallModal('ios');
-                    else handleAndroidAppInstall();
-                  }}
+                <a
+                  href="/downloads/ANIMEX-Vet-App.apk"
+                  download="ANIMEX-Vet-App.apk"
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold border border-emerald-500/40 transition-colors cursor-pointer shadow-sm"
+                  title="Download ANIMEX Vet Android APK"
                 >
                   <Smartphone className="w-3.5 h-3.5" />
                   <span>Download App</span>
-                </button>
+                </a>
               </div>
             </div>
           </div>
@@ -451,71 +410,17 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
       </div>
 
-      {/* Go Mobile / App Install Strip (Android App, iOS App & Mobile Site) */}
-      <div className="max-w-7xl mx-auto px-4 py-5 border-b border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-xs font-black uppercase tracking-wider text-slate-300 mr-1">
-            Go Mobile
-          </span>
-
-          <button
-            type="button"
-            onClick={() => setAppInstallModal('ios')}
-            className="inline-flex items-center gap-2.5 bg-slate-800/90 hover:bg-slate-800 border border-slate-700 hover:border-slate-500 text-white px-3.5 py-2 rounded-xl transition-all cursor-pointer text-left"
-          >
-            <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current text-white shrink-0" aria-hidden="true">
-              <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
-            </svg>
-            <div>
-              <div className="text-[9px] uppercase tracking-wider text-slate-400 leading-none">Download on</div>
-              <div className="text-xs font-extrabold text-white leading-tight">iOS App</div>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleAndroidAppInstall}
-            className="inline-flex items-center gap-2.5 bg-slate-800/90 hover:bg-slate-800 border border-slate-700 hover:border-emerald-500/60 text-white px-3.5 py-2 rounded-xl transition-all cursor-pointer text-left"
-          >
-            <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" aria-hidden="true">
-              <path fill="#34A853" d="M3.6 2.4c-.3.3-.5.8-.5 1.4v16.4c0 .6.2 1.1.5 1.4l.1.1 9.2-9.2v-.2L3.7 2.3l-.1.1z" />
-              <path fill="#FBBC05" d="M16 15.6l-3.1-3.1v-.2L16 9.2l.1.1 3.6 2.1c1 .6 1 1.6 0 2.1l-3.6 2.1H16z" />
-              <path fill="#EA4335" d="M16.1 15.5L12.9 12.3 3.6 21.6c.3.4.9.4 1.6 0l10.9-6.1z" />
-              <path fill="#4285F4" d="M16.1 9.3L5.2 3.1c-.7-.4-1.3-.3-1.6.1l9.3 9.2 3.2-3.1z" />
-            </svg>
-            <div>
-              <div className="text-[9px] uppercase tracking-wider text-slate-400 leading-none">
-                {canPromptInstall ? 'Install Now' : 'Get it on'}
-              </div>
-              <div className="text-xs font-extrabold text-white leading-tight">Android App</div>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigateAndScroll('products')}
-            className="inline-flex items-center gap-2.5 bg-slate-800/90 hover:bg-slate-800 border border-slate-700 hover:border-sky-500/60 text-white px-3.5 py-2 rounded-xl transition-all cursor-pointer text-left"
-          >
-            <Monitor className="w-5 h-5 text-sky-400 shrink-0" />
-            <div>
-              <div className="text-[9px] uppercase tracking-wider text-slate-400 leading-none">Visit</div>
-              <div className="text-xs font-extrabold text-white leading-tight">Mobile Site</div>
-            </div>
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-            if (isIOS) setAppInstallModal('ios');
-            else handleAndroidAppInstall();
-          }}
-          className="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl font-extrabold text-xs shadow-md transition-all cursor-pointer shrink-0"
+      {/* Direct Android APK Download Strip */}
+      <div className="max-w-7xl mx-auto px-4 py-5 border-b border-slate-800/80 flex justify-center sm:justify-end">
+        <a
+          href="/downloads/ANIMEX-Vet-App.apk"
+          download="ANIMEX-Vet-App.apk"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 rounded-xl font-extrabold text-xs shadow-md transition-all cursor-pointer"
+          title="Download ANIMEX Vet Android App (.apk)"
         >
           <Download className="w-4 h-4 shrink-0" />
-          <span>{appInstalledNotice ? 'ANIMEX App Installed' : 'Download App'}</span>
-        </button>
+          <span>Download App</span>
+        </a>
       </div>
 
       {/* Bottom Disclaimer & Copyright */}
@@ -541,88 +446,6 @@ export const Footer: React.FC<FooterProps> = ({
           </button>
         </div>
       </div>
-
-      {/* Install ANIMEX Mobile App Modal (Android & iOS PWA) */}
-      {appInstallModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl text-slate-200">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2.5">
-                <img src="/icons/icon-192.png" alt="ANIMEX Vet App" className="w-9 h-9 rounded-xl bg-white p-0.5" />
-                <div>
-                  <div className="font-black text-white text-sm">ANIMEX Vet Mobile App</div>
-                  <div className="text-[11px] text-emerald-400 font-semibold">
-                    {appInstallModal === 'ios' ? 'iPhone & iPad (iOS App)' : 'Android Phone / Chrome App'}
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setAppInstallModal(null)}
-                aria-label="Close app install guide"
-                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {appInstallModal === 'android' ? (
-              <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
-                <p>
-                  Install <strong className="text-white">ANIMEX Animal Health Care</strong> directly on your Android home screen with zero Play Store wait:
-                </p>
-                <ol className="space-y-2 bg-slate-800/70 border border-slate-700 rounded-xl p-3.5 list-decimal list-inside">
-                  <li>Open this site in <strong>Google Chrome</strong> on Android.</li>
-                  <li>Tap the <strong>⋮ (3 dots)</strong> menu in the top-right corner.</li>
-                  <li>Select <strong>&ldquo;Install app&rdquo;</strong> or <strong>&ldquo;Add to Home screen&rdquo;</strong>.</li>
-                  <li>Tap <strong>Install</strong> — the ANIMEX App icon will appear on your phone!</li>
-                </ol>
-                {canPromptInstall && (
-                  <button
-                    type="button"
-                    onClick={handleAndroidAppInstall}
-                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 rounded-xl flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>Install ANIMEX App Now</span>
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
-                <p>
-                  Install <strong className="text-white">ANIMEX Vet App</strong> on your iPhone or iPad directly from Safari:
-                </p>
-                <ol className="space-y-2 bg-slate-800/70 border border-slate-700 rounded-xl p-3.5 list-decimal list-inside">
-                  <li>Open this link in <strong>Apple Safari</strong> on your iPhone/iPad.</li>
-                  <li className="inline-flex items-center gap-1 flex-wrap">
-                    Tap the <strong>Share</strong> icon (<Share className="w-3.5 h-3.5 inline text-sky-400" />) at the bottom bar.
-                  </li>
-                  <li>Scroll down and tap <strong>&ldquo;Add to Home Screen&rdquo;</strong>.</li>
-                  <li>Tap <strong>Add</strong> in the top-right corner to launch as a full-screen iOS App!</li>
-                </ol>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setAppInstallModal(appInstallModal === 'android' ? 'ios' : 'android')}
-                className="text-[11px] font-bold text-sky-400 hover:underline cursor-pointer"
-              >
-                {appInstallModal === 'android' ? 'Switch to iOS Instructions →' : 'Switch to Android Instructions →'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setAppInstallModal(null)}
-                className="px-4 py-2 rounded-xl bg-animex-orange-500 hover:bg-animex-orange-600 text-white text-xs font-bold cursor-pointer"
-              >
-                Done
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Privacy Policy / Terms Modal */}
       {legalModal && (
