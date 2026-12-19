@@ -589,7 +589,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                   <div className="p-5 pt-0 space-y-3">
                     {product.mrp && (
                       <div className="text-xs font-black text-animex-green-700 dark:text-emerald-400">
-                        MRP: {getPackMrpDisplay(product)}
+                        Price: {getPackMrpDisplay(product)}
                       </div>
                     )}
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
@@ -660,7 +660,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                       </p>
 
                       <div className="text-[11px] text-slate-500 font-medium break-words">
-                        {product.mrp && <span className="text-animex-green-700 dark:text-emerald-400 font-black mr-3">MRP: {getPackMrpDisplay(product)}</span>}
+                        {product.mrp && <span className="text-animex-green-700 dark:text-emerald-400 font-black mr-3">Price: {getPackMrpDisplay(product)}</span>}
                         Packs: <strong>{product.variants.join(', ')}</strong>
                       </div>
                     </div>

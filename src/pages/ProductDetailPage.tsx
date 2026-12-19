@@ -33,7 +33,7 @@ import {
   sanitizeAlphaText,
   sanitizePhoneDigits,
 } from '../utils/validation';
-import { getPackMrpDisplay, getPackPriceOnly } from '../utils/productPricing';
+import { cleanPriceText, getPackMrpDisplay, getPackPriceOnly } from '../utils/productPricing';
 
 interface ProductDetailPageProps {
   product: Product;
@@ -62,27 +62,57 @@ function getClinicalProfile(product: Product) {
   const titleLower = (product.title || '').toLowerCase();
   const catLower = (product.category || '').toLowerCase();
   const variantsText = (product.variants || []).join(' ').toLowerCase();
+  const firstIngQty = (product.ingredients?.[0]?.quantity || '').toLowerCase();
 
   let formType = 'Oral Liquid Suspension';
   let route = 'Oral (Drench / Drinking Water)';
+  let servingBasis = firstIngQty.includes('/ ml') ? 'Per 1 ml Suspension' : 'Per 100 ml Oral Liquid';
+  let precautions =
+    'Veterinary Feed Supplement — Not for Human Use. Shake bottle well before every oral administration. Keep out of reach of children.';
+
   if (catLower.includes('ectoparasite') || titleLower.includes('spray')) {
     formType = titleLower.includes('heal') ? 'Antiseptic Aerosol Spray' : 'Topical Herbal Spray';
     route = 'External / Topical Application Only';
+    servingBasis = 'Standardized Active % (w/v)';
+    precautions =
+      'For External Veterinary Application Only — Do not administer orally. Avoid spraying into eyes or open flames. Wash udder before milking.';
   } else if (variantsText.includes('bolus') || titleLower.includes('bolus')) {
     formType = 'Sustained-Release Bolus';
     route = 'Oral Administration (Directly / Jaggery)';
+    servingBasis = 'Per Scored Bolus';
+    precautions =
+      'Veterinary Nutritional Bolus — Not for Human Use. Administer intact orally with clean water or crushed with jaggery/feed. Keep blister strip sealed against moisture.';
   } else if (variantsText.includes('tube') || titleLower.includes('gel')) {
     formType = 'Concentrated Oral Gel';
     route = 'Oral Drench (Single-Dose Tube)';
-  } else if (variantsText.includes('kg') || variantsText.includes('bucket') || titleLower.includes('powder') || titleLower.includes('mineral')) {
+    servingBasis = 'Per 300 ml Single-Dose Tube';
+    precautions =
+      'Concentrated Oral Veterinary Gel — Administer slowly onto the back of the tongue while animal holds head naturally. Ensure normal swallowing reflex during drenching.';
+  } else if (
+    variantsText.includes('kg') ||
+    variantsText.includes('bucket') ||
+    titleLower.includes('powder') ||
+    titleLower.includes('mineral') ||
+    titleLower.includes('granules')
+  ) {
     formType = 'Granular / Mineral Feed Premix';
     route = 'Oral (Mix in Daily Concentrate Feed)';
+    servingBasis = firstIngQty.includes('%') || titleLower.includes('mineral') ? 'Per 1 kg / Feed Premix' : 'Per 100 g / Serving';
+    precautions =
+      'Veterinary Feed Premix — Not for Human Use. Mix uniformly with daily concentrate ration or drinking water as directed. Reseal pack tightly to protect from humidity.';
+  } else if (titleLower.includes('energex')) {
+    servingBasis = 'Per 100 ml Oral Gluco-Liquid';
   }
 
   const isAnthelmintic =
     catLower.includes('dewormer') ||
     titleLower.includes('worm') ||
     titleLower.includes('flukemex');
+
+  if (isAnthelmintic) {
+    precautions =
+      'Veterinary Anthelmintic Formulation — Shake vigorously before drenching. Follow strict body-weight dosing; consult veterinarian during early pregnancy and observe milk/meat withdrawal period.';
+  }
 
   const withdrawalPeriod = isAnthelmintic
     ? 'Consult Vet (7–10 Days Milk / Meat)'
@@ -94,7 +124,7 @@ function getClinicalProfile(product: Product) {
     ? 'Veterinary Anthelmintic Formulation'
     : 'Veterinary Feed Supplement (Non-Rx Nutraceutical)';
 
-  return { formType, route, withdrawalPeriod, regulatoryStatus };
+  return { formType, route, withdrawalPeriod, regulatoryStatus, servingBasis, precautions };
 }
 
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
@@ -210,7 +240,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         name: inquiryName.trim(),
         phone: formattedPhone,
         subject: `Product Quote: ${product.title} (${selectedPack || 'Standard Pack'})`,
-        message: `Requested Pack: ${selectedPack || 'Standard Pack'} | MRP: ${activePackMrp || product.mrp || 'On Request'} (SKU: ${product.sku})`,
+        message: `Requested Pack: ${selectedPack || 'Standard Pack'} | Price: ${activePackMrp || cleanPriceText(product.mrp) || 'On Request'} (SKU: ${product.sku})`,
         productId: product.id,
       })
     ).catch(() => {});
@@ -462,20 +492,23 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 </div>
               </div>
 
-              {/* Commercial Pack Presentation & Indicative MRP */}
+              {/* Commercial Pack Presentation & Price */}
               <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 space-y-1">
                 <div className="flex flex-wrap items-baseline gap-3">
+                  <span className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Price:
+                  </span>
                   <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                    {activePackMrp || product.mrp || 'Rate on Request'}
+                    {activePackMrp || cleanPriceText(product.mrp) || 'Price on Request'}
                   </span>
                   {selectedPack && (
                     <span className="text-xs font-extrabold text-animex-blue-700 dark:text-sky-300 bg-animex-blue-50 dark:bg-slate-800 border border-animex-blue-200 dark:border-slate-700 px-2.5 py-1 rounded-lg">
-                      Presentation: {selectedPack}
+                      Pack: {selectedPack}
                     </span>
                   )}
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
-                  Indicative Veterinary MRP. Contact nearest authorized veterinary medical store / stockist or corporate desk for institutional &amp; dealer pricing.
+                  Product Price ({selectedPack || 'Selected Pack'}). Contact nearest authorized veterinary medical store / stockist or corporate desk for institutional &amp; dealer rates.
                 </p>
               </div>
 
@@ -507,7 +540,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                           <div className="text-xs font-extrabold">{v}</div>
                           {vPrice && (
                             <div className={`text-[10px] font-bold ${isSel ? 'text-sky-100' : 'text-emerald-700 dark:text-emerald-400'}`}>
-                              MRP {vPrice}
+                              Price {vPrice}
                             </div>
                           )}
                         </button>
@@ -572,7 +605,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   <FlaskConical className="w-5 h-5 text-animex-blue-600" />
                   <span>Active Composition &amp; Nutritional Profile</span>
                 </h2>
-                <span className="text-[11px] font-bold text-slate-400">Standardized Per Serving</span>
+                <span className="text-[11px] font-bold text-slate-400">{clinical.servingBasis}</span>
               </div>
               <div className="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden divide-y divide-slate-200 dark:divide-slate-700">
                 {(product.ingredients || []).map((ing, i) => (
@@ -600,7 +633,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-animex-orange-500" />
-                  <span>Indications &amp; Clinical Advantages</span>
+                  <span>Indications &amp; Key Advantages (Benefits)</span>
                 </h2>
               </div>
 
@@ -673,10 +706,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   <p>{product.storageInfo || 'Store in a cool, dry place away from direct sunlight below 25°C. Keep container tightly closed. Shelf Life: 24 Months.'}</p>
                 </div>
                 <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-3.5 space-y-1">
-                  <div className="font-extrabold text-slate-900 dark:text-white">Precautions &amp; Disclaimer</div>
-                  <p>
-                    <strong>Veterinary Feed Supplement — Not for Human or Medicinal Use.</strong> Shake liquid suspensions well before administration. Keep out of reach of children.
-                  </p>
+                  <div className="font-extrabold text-slate-900 dark:text-white">Directions, Precautions &amp; Disclaimer</div>
+                  <p>{clinical.precautions}</p>
                 </div>
               </div>
             </div>
@@ -724,7 +755,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               <h2 className="text-lg font-black">Request Dealer Quotation / Veterinary Inquiry</h2>
               <p className="text-xs text-slate-300">
                 Selected Presentation: <strong>{currentPackLabel}</strong>
-                {activePackMrp || product.mrp ? ` • Indicative MRP: ${activePackMrp || product.mrp}` : ''}
+                {activePackMrp || product.mrp ? ` • Price: ${activePackMrp || cleanPriceText(product.mrp)}` : ''}
               </p>
             </div>
             <a
@@ -878,7 +909,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     </div>
                     <div className="space-y-1 pt-1 border-t border-slate-100 dark:border-slate-700/70">
                       <div className="text-[11px] font-black text-emerald-700 dark:text-emerald-400">
-                        {getPackMrpDisplay(rp) || 'Ask Rate'}
+                        Price: {getPackMrpDisplay(rp) || 'Price on Request'}
                       </div>
                       <p className="text-[10px] text-slate-400 truncate">
                         {rp.variants?.[0] || 'Standard Pack'}

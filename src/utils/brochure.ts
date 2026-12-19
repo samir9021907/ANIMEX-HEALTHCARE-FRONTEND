@@ -115,7 +115,8 @@ export const downloadProductBrochure = (product: Product, companyInfo?: Partial<
   doc.text(`Target Livestock: ${toSafePdfText((product.targetAnimals || []).join(', ') || 'Livestock')}`, 18, y + 6);
   doc.text(`Pack Sizes: ${toSafePdfText((product.variants || []).join(', ') || 'Standard Pack')}`, 18, y + 12);
   doc.setTextColor(5, 150, 105);
-  doc.text(`Indicative MRP: ${toSafePdfText(product.mrp || 'Contact Dealer / WhatsApp for Quote')}`, 18, y + 18);
+  const safePrice = String(product.mrp || 'Contact Dealer / WhatsApp for Quote').replace(/Pack-wise MRP/gi, 'Pack-wise Price').replace(/\bMRP\b/gi, 'Price');
+  doc.text(`Product Price: ${toSafePdfText(safePrice)}`, 18, y + 18);
   y += 27;
 
   // Key Benefits
@@ -252,8 +253,9 @@ export const downloadFullCatalogPdf = (products: Product[], companyInfo?: Partia
 
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(5, 150, 105);
+    const catalogSafePrice = String(prod.mrp || 'On Request').replace(/Pack-wise MRP/gi, 'Pack-wise Price').replace(/\bMRP\b/gi, 'Price');
     doc.text(
-      `Packs: ${toSafePdfText((prod.variants || []).join(', '))}   |   MRP: ${toSafePdfText(prod.mrp || 'On Request')}`,
+      `Packs: ${toSafePdfText((prod.variants || []).join(', '))}   |   Price: ${toSafePdfText(catalogSafePrice)}`,
       18,
       y + 26.5
     );

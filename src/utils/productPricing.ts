@@ -46,6 +46,19 @@ const parseRangeNumbers = (mrpText: string): [number, number] | null => {
 
 const normalizeVariantKey = (val: string): string => val.trim().toLowerCase().replace(/\./g, '');
 
+const sanitizePriceString = (text: string): string =>
+  text
+    .replace(/Pack-wise MRP/gi, 'Pack-wise Price')
+    .replace(/Indicative\s+Veterinary\s+MRP/gi, 'Product Price')
+    .replace(/Indicative\s+MRP/gi, 'Product Price')
+    .replace(/\bMRP\b/gi, 'Price')
+    .trim();
+
+export const cleanPriceText = (rawPrice?: string): string => {
+  if (!rawPrice) return '';
+  return sanitizePriceString(String(rawPrice));
+};
+
 export const getPackPriceOnly = (product: Product, packName?: string): string => {
   const variants = Array.isArray(product.variants) ? product.variants : [];
   const activePack = packName || variants[0] || '';
@@ -53,15 +66,15 @@ export const getPackPriceOnly = (product: Product, packName?: string): string =>
 
   const lookupMap = product.variantMrps || DEFAULT_VARIANT_MRPS[product.id];
   if (lookupMap && activePack) {
-    if (lookupMap[activePack]) return lookupMap[activePack];
+    if (lookupMap[activePack]) return sanitizePriceString(lookupMap[activePack]);
     const foundEntry = Object.entries(lookupMap).find(([k]) => normalizeVariantKey(k) === normPack);
-    if (foundEntry) return foundEntry[1];
+    if (foundEntry) return sanitizePriceString(foundEntry[1]);
   }
 
   const rawMrp = String(product.mrp || '').trim();
   if (!rawMrp) return '';
 
-  // If mrp is a range like "₹195 – ₹1,450 (Pack-wise MRP)", derive pack-wise price cleanly
+  // If price is a range like "₹195 – ₹1,450 (Pack-wise Price)", derive pack-wise price cleanly
   const range = parseRangeNumbers(rawMrp);
   if (range) {
     const [minPrice, maxPrice] = range;
@@ -74,7 +87,7 @@ export const getPackPriceOnly = (product: Product, packName?: string): string =>
 
   // Single price like "₹280 / 300 ml Tube" -> extract "₹280"
   const singleMatch = rawMrp.match(/₹\s*[\d,]+/);
-  return singleMatch ? singleMatch[0].replace(/\s+/g, '') : rawMrp;
+  return singleMatch ? singleMatch[0].replace(/\s+/g, '') : sanitizePriceString(rawMrp);
 };
 
 export const getPackMrpDisplay = (product: Product, packName?: string): string => {
