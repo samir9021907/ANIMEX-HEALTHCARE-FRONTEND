@@ -270,27 +270,27 @@ export const Footer: React.FC<FooterProps> = ({
               <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
                 Connect &amp; Follow Us
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <a
                   href={`https://wa.me/91${(companyInfo.phone || '8999323908').replace(/\D/g, '').slice(-10)}?text=Hello%20ANIMEX%20Animal%20Health%20Care,%20I%20would%20like%20to%20connect.`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-[11px] font-bold transition-colors"
+                  aria-label="WhatsApp"
                   title="Chat with ANIMEX on WhatsApp"
+                  className="w-9 h-9 rounded-xl bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 flex items-center justify-center transition-colors"
                 >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>WhatsApp</span>
+                  <MessageSquare className="w-4 h-4" />
                 </a>
                 {socialLinks.instagram && (
                   <a
                     href={socialLinks.instagram}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-pink-600 text-slate-200 hover:text-white border border-slate-700 text-[11px] font-bold transition-colors"
+                    aria-label="Instagram"
                     title="ANIMEX Instagram"
+                    className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-pink-600 text-slate-200 hover:text-white border border-slate-700 flex items-center justify-center transition-colors"
                   >
-                    <Instagram className="w-3.5 h-3.5" />
-                    <span>Instagram</span>
+                    <Instagram className="w-4 h-4" />
                   </a>
                 )}
                 {socialLinks.facebook && (
@@ -298,11 +298,11 @@ export const Footer: React.FC<FooterProps> = ({
                     href={socialLinks.facebook}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white border border-slate-700 text-[11px] font-bold transition-colors"
+                    aria-label="Facebook"
                     title="ANIMEX Facebook"
+                    className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white border border-slate-700 flex items-center justify-center transition-colors"
                   >
-                    <Facebook className="w-3.5 h-3.5" />
-                    <span>Facebook</span>
+                    <Facebook className="w-4 h-4" />
                   </a>
                 )}
                 {socialLinks.youtube && (
@@ -310,22 +310,36 @@ export const Footer: React.FC<FooterProps> = ({
                     href={socialLinks.youtube}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white border border-slate-700 text-[11px] font-bold transition-colors"
+                    aria-label="YouTube"
                     title="ANIMEX YouTube Channel"
+                    className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white border border-slate-700 flex items-center justify-center transition-colors"
                   >
-                    <Youtube className="w-3.5 h-3.5" />
-                    <span>YouTube</span>
+                    <Youtube className="w-4 h-4" />
                   </a>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => downloadFullCatalogPdf(products, companyInfo)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-animex-blue-600 text-slate-200 hover:text-white text-[11px] font-bold border border-slate-700 transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Download Catalog PDF</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => downloadFullCatalogPdf(products, companyInfo)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-animex-blue-600 text-slate-200 hover:text-white text-[11px] font-bold border border-slate-700 transition-colors cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download Catalog PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+                    if (isIOS) setAppInstallModal('ios');
+                    else handleAndroidAppInstall();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold border border-emerald-500/40 transition-colors cursor-pointer shadow-sm"
+                >
+                  <Smartphone className="w-3.5 h-3.5" />
+                  <span>Download App</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -490,14 +504,18 @@ export const Footer: React.FC<FooterProps> = ({
           </button>
         </div>
 
-        <div className="text-[11px] text-slate-400 font-semibold flex items-center gap-2">
-          <Smartphone className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>
-            {appInstalledNotice
-              ? 'ANIMEX App installed on this device!'
-              : 'Installable Veterinary App (Offline Catalog + 1-Tap Call & WhatsApp)'}
-          </span>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+            if (isIOS) setAppInstallModal('ios');
+            else handleAndroidAppInstall();
+          }}
+          className="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl font-extrabold text-xs shadow-md transition-all cursor-pointer shrink-0"
+        >
+          <Download className="w-4 h-4 shrink-0" />
+          <span>{appInstalledNotice ? 'ANIMEX App Installed' : 'Download App'}</span>
+        </button>
       </div>
 
       {/* Bottom Disclaimer & Copyright */}
