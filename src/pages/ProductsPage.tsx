@@ -18,8 +18,7 @@ import {
   ArrowUpDown,
   Stethoscope,
   Building2,
-  FileText,
-  Star
+  FileText
 } from 'lucide-react';
 
 interface ProductsPageProps {
@@ -545,37 +544,27 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                   </button>
 
                   <div>
-                    <div className="h-52 overflow-hidden relative cursor-pointer bg-white border-b border-slate-100 dark:border-slate-800 p-2 flex items-center justify-center" onClick={() => onOpenProductModal(product)}>
+                    <div className="h-56 overflow-hidden relative cursor-pointer bg-white border-b border-slate-100 dark:border-slate-800 p-4 flex items-center justify-center" onClick={() => onOpenProductModal(product)}>
                       <img
                         src={product.image}
                         alt={product.title}
                         className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-500"
                       />
-                      <span className="absolute top-3 left-3 bg-animex-blue-600 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-full shadow-md">
-                        {product.category}
-                      </span>
                     </div>
 
                     <div className="p-5 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex flex-wrap gap-1">
-                          {product.targetAnimals.slice(0, 3).map((animal) => (
-                            <span key={animal} className="text-[9px] font-extrabold uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md">
-                              {animal}
-                            </span>
-                          ))}
-                        </div>
-                        <div className="inline-flex items-center gap-1 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-md text-[10px] font-black shrink-0">
-                          <Star className={`w-3 h-3 ${(product.reviewCount || 0) > 0 ? 'fill-amber-400 text-amber-400' : 'text-amber-500'}`} />
-                          {(product.reviewCount || 0) > 0 && (product.rating || 0) > 0 ? (
-                            <>
-                              <span>{Number(product.rating).toFixed(1)}</span>
-                              <span className="text-slate-400 font-semibold">({product.reviewCount})</span>
-                            </>
-                          ) : (
-                            <span className="text-slate-500 font-semibold">Rate</span>
-                          )}
-                        </div>
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="bg-animex-blue-50 dark:bg-slate-800 text-animex-blue-700 dark:text-sky-300 border border-animex-blue-200/70 dark:border-slate-700 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full truncate max-w-full">
+                          {product.category}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1 pt-0.5">
+                        {product.targetAnimals.slice(0, 3).map((animal) => (
+                          <span key={animal} className="text-[9px] font-extrabold uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md">
+                            {animal}
+                          </span>
+                        ))}
                       </div>
 
                       <h3 
@@ -656,18 +645,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                         <span className="text-[10px] font-black uppercase bg-animex-blue-50 dark:bg-slate-800 text-animex-blue-600 dark:text-sky-400 px-2.5 py-0.5 rounded-md">
                           {product.category}
                         </span>
-                        <span className="text-[10px] text-slate-400">SKU: {product.sku}</span>
-                        <span className="inline-flex items-center gap-1 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-md text-[10px] font-black">
-                          <Star className={`w-3 h-3 ${(product.reviewCount || 0) > 0 ? 'fill-amber-400 text-amber-400' : 'text-amber-500'}`} />
-                          {(product.reviewCount || 0) > 0 && (product.rating || 0) > 0 ? (
-                            <>
-                              <span>{Number(product.rating).toFixed(1)}</span>
-                              <span className="text-slate-400 font-semibold">({product.reviewCount})</span>
-                            </>
-                          ) : (
-                            <span className="text-slate-500 font-semibold">Rate</span>
-                          )}
-                        </span>
+                        <span className="text-[10px] text-slate-400 font-mono">SKU: {product.sku}</span>
                       </div>
 
                       <h3 

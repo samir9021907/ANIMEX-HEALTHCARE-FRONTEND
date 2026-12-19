@@ -2,27 +2,30 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
+  Building2,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Download,
   FileText,
   FlaskConical,
   Heart,
+  Mail,
   MapPin,
   Maximize2,
   MessageSquare,
   Package,
+  PhoneCall,
   Share2,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
-  Star,
   Stethoscope,
   X,
 } from 'lucide-react';
-import { CompanyInfo, Product, ProductReview } from '../types';
+import { CompanyInfo, Product } from '../types';
 import { downloadProductBrochure, getProductWhatsAppUrl } from '../utils/brochure';
-import { fetchProductReviews, submitProductReview } from '../services/api';
 import {
   formatIndianPhone,
   hasMinLetters,
@@ -55,6 +58,45 @@ const ANGLE_LABELS = [
   'Official Poster',
 ];
 
+function getClinicalProfile(product: Product) {
+  const titleLower = (product.title || '').toLowerCase();
+  const catLower = (product.category || '').toLowerCase();
+  const variantsText = (product.variants || []).join(' ').toLowerCase();
+
+  let formType = 'Oral Liquid Suspension';
+  let route = 'Oral (Drench / Drinking Water)';
+  if (catLower.includes('ectoparasite') || titleLower.includes('spray')) {
+    formType = titleLower.includes('heal') ? 'Antiseptic Aerosol Spray' : 'Topical Herbal Spray';
+    route = 'External / Topical Application Only';
+  } else if (variantsText.includes('bolus') || titleLower.includes('bolus')) {
+    formType = 'Sustained-Release Bolus';
+    route = 'Oral Administration (Directly / Jaggery)';
+  } else if (variantsText.includes('tube') || titleLower.includes('gel')) {
+    formType = 'Concentrated Oral Gel';
+    route = 'Oral Drench (Single-Dose Tube)';
+  } else if (variantsText.includes('kg') || variantsText.includes('bucket') || titleLower.includes('powder') || titleLower.includes('mineral')) {
+    formType = 'Granular / Mineral Feed Premix';
+    route = 'Oral (Mix in Daily Concentrate Feed)';
+  }
+
+  const isAnthelmintic =
+    catLower.includes('dewormer') ||
+    titleLower.includes('worm') ||
+    titleLower.includes('flukemex');
+
+  const withdrawalPeriod = isAnthelmintic
+    ? 'Consult Vet (7–10 Days Milk / Meat)'
+    : catLower.includes('ectoparasite')
+    ? 'Nil (External Use — Wash Udder)'
+    : 'Zero Days (Safe During Lactation)';
+
+  const regulatoryStatus = isAnthelmintic
+    ? 'Veterinary Anthelmintic Formulation'
+    : 'Veterinary Feed Supplement (Non-Rx Nutraceutical)';
+
+  return { formType, route, withdrawalPeriod, regulatoryStatus };
+}
+
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   product,
   allProducts,
@@ -66,7 +108,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   onToggleWishlist,
   onSubmitEnquiry,
   companyInfo,
-  onReviewAdded,
 }) => {
   const galleryImages = React.useMemo(() => {
     const raw = [
@@ -89,19 +130,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [lastWaUrl, setLastWaUrl] = useState('');
   const [inquiryError, setInquiryError] = useState('');
 
-  // User-submitted Reviews & Ratings state
-  const [reviews, setReviews] = useState<ProductReview[]>([]);
-  const [reviewsLoading, setReviewsLoading] = useState(false);
-  const [reviewName, setReviewName] = useState('');
-  const [reviewLocation, setReviewLocation] = useState('');
-  const [reviewAnimalType, setReviewAnimalType] = useState('Dairy Farmer');
-  const [reviewRating, setReviewRating] = useState(5);
-  const [reviewComment, setReviewComment] = useState('');
-  const [reviewSubmitting, setReviewSubmitting] = useState(false);
-  const [reviewStatus, setReviewStatus] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
-
   const relatedScrollRef = useRef<HTMLDivElement | null>(null);
-  const reviewsSectionRef = useRef<HTMLDivElement | null>(null);
   const inquirySectionRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -111,35 +140,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     setSubmitted(false);
     setLastWaUrl('');
     setInquiryError('');
-    setReviewStatus(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [product.id]);
-
-  useEffect(() => {
-    let active = true;
-    setReviewsLoading(true);
-    fetchProductReviews(product.id)
-      .then((list) => {
-        if (active) setReviews(Array.isArray(list) ? list : []);
-      })
-      .finally(() => {
-        if (active) setReviewsLoading(false);
-      });
-    return () => {
-      active = false;
-    };
   }, [product.id]);
 
   const currentImg = galleryImages[activeImgIndex] || product.image;
   const activePackMrp = getPackPriceOnly(product, selectedPack);
-
-  // Compute real rating strictly from submitted user reviews (no fake hardcoded defaults)
-  const totalReviews = reviews.length > 0 ? reviews.length : Number(product.reviewCount || 0);
-  const avgRating =
-    reviews.length > 0
-      ? Number((reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / reviews.length).toFixed(1))
-      : Number(product.rating || 0);
-  const hasRatings = totalReviews > 0 && avgRating > 0;
+  const clinical = getClinicalProfile(product);
 
   // Related Products: SubCategory match first, then Category match, then complementary
   const relatedProducts = React.useMemo(() => {
@@ -195,7 +201,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     const rawWaPhone = (companyInfo?.phone || '918999323908').replace(/\D/g, '');
     const waNum = rawWaPhone.length === 10 ? `91${rawWaPhone}` : rawWaPhone;
     const msg = encodeURIComponent(
-      `Hello ANIMEX Health Care,\n\nI want product inquiry / quotation for:\n- *Product:* ${product.title}\n- *Pack Size:* ${selectedPack || 'Standard Pack'}\n- *Name:* ${inquiryName.trim()}\n- *Phone:* ${formattedPhone}`
+      `Hello ANIMEX Health Care,\n\nI want product inquiry / quotation for:\n- *Product:* ${product.title}\n- *Presentation:* ${selectedPack || 'Standard Pack'}\n- *Name:* ${inquiryName.trim()}\n- *Phone:* ${formattedPhone}`
     );
     const waUrl = `https://wa.me/${waNum}?text=${msg}`;
 
@@ -224,43 +230,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     }
   };
 
-  const handleReviewSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setReviewStatus(null);
-    if (!hasMinLetters(reviewName, 2)) {
-      setReviewStatus({ type: 'error', msg: 'Please enter your full name (minimum 2 characters).' });
-      return;
-    }
-    if (!reviewComment.trim() || reviewComment.trim().length < 8) {
-      setReviewStatus({ type: 'error', msg: 'Please write at least 8 characters about your experience.' });
-      return;
-    }
-    setReviewSubmitting(true);
-    try {
-      const res = await submitProductReview({
-        productId: product.id,
-        reviewerName: reviewName.trim(),
-        location: reviewLocation.trim() || 'Maharashtra, India',
-        animalType: reviewAnimalType,
-        rating: reviewRating,
-        comment: reviewComment.trim(),
-      });
-      if (res && res.success !== false && res.data) {
-        setReviews((prev) => [res.data, ...prev]);
-        setReviewName('');
-        setReviewLocation('');
-        setReviewComment('');
-        setReviewRating(5);
-        setReviewStatus({ type: 'success', msg: 'Thank you! Your star rating & review has been published.' });
-        if (onReviewAdded) onReviewAdded();
-      } else {
-        setReviewStatus({ type: 'error', msg: res?.message || 'Could not save review right now.' });
-      }
-    } finally {
-      setReviewSubmitting(false);
-    }
-  };
-
   const scrollRelated = (dir: 'left' | 'right') => {
     if (!relatedScrollRef.current) return;
     relatedScrollRef.current.scrollBy({
@@ -270,6 +239,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   };
 
   const currentPackLabel = selectedPack || product.variants?.[0] || 'Standard Pack';
+  const contactPhone = companyInfo?.phone || '+91 8999323908';
+  const contactEmail = companyInfo?.email || 'animexanimalhealthcare@gmail.com';
 
   return (
     <div className="bg-slate-50 dark:bg-slate-950 min-h-screen pb-16">
@@ -327,7 +298,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-animex-blue-50 hover:text-animex-blue-700 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Brochure PDF</span>
+              <span>Product Leaflet PDF</span>
             </button>
             <button
               onClick={() => onToggleWishlist(product)}
@@ -352,15 +323,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         </div>
       </div>
 
-      {/* Main Two-Column Product Showcase */}
-      <div className="max-w-7xl mx-auto px-4 pt-6 space-y-10">
+      {/* Main Two-Column Hero: Gallery + Veterinary Quick Overview */}
+      <div className="max-w-7xl mx-auto px-4 pt-6 space-y-8">
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-4 sm:p-6 lg:p-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* LEFT GALLERY: Multi-Angle Product Images ONLY (Front, Back/Composition, Top Cap & Seal) */}
+            {/* LEFT GALLERY: Multi-Angle Product Images ONLY */}
             <div className="lg:col-span-6 lg:sticky lg:top-24 space-y-4">
               <div className="flex flex-col-reverse sm:flex-row gap-3 sm:gap-4">
-                {/* Vertical Thumbnails Strip (Desktop) / Horizontal (Mobile) */}
-                <div className="flex sm:flex-col gap-2.5 overflow-x-auto sm:overflow-visible pb-1 sm:pb-0 sm:w-20 shrink-0">
+                {/* Vertical Thumbnails Strip (Desktop) / Horizontal (Mobile without ugly scrollbar) */}
+                <div className="flex sm:flex-col gap-2.5 overflow-x-auto sm:overflow-visible no-scrollbar pb-1 sm:pb-0 sm:w-20 shrink-0">
                   {galleryImages.map((imgUrl, idx) => {
                     const isSelected = activeImgIndex === idx;
                     return (
@@ -413,39 +384,39 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   </div>
 
                   <p className="text-center text-[11px] text-slate-400 font-semibold mt-2.5">
-                    Hover or tap angle thumbnails to view Front Studio, Composition Label &amp; Top Cap
+                    Hover or tap thumbnails to inspect Front, Side, 3/4 Angle, Top Cap &amp; Back Composition Label
                   </p>
                 </div>
               </div>
 
-              {/* Veterinary Trust Highlights (Quality & Advisory Only — No Delivery Service) */}
+              {/* Quality & Veterinary Assurance Strip */}
               <div className="grid grid-cols-3 gap-2.5 pt-1">
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 flex flex-col items-center text-center gap-1">
                   <ShieldCheck className="w-5 h-5 text-animex-blue-600" />
-                  <span className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">ISO &amp; GMP Certified</span>
+                  <span className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">ISO 9001:2015 Certified</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 flex flex-col items-center text-center gap-1">
                   <FlaskConical className="w-5 h-5 text-emerald-600" />
-                  <span className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">Lab Assayed Batch</span>
+                  <span className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">GMP Lab Assayed</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 flex flex-col items-center text-center gap-1">
                   <Stethoscope className="w-5 h-5 text-animex-orange-500" />
-                  <span className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">Vet Advisory Desk</span>
+                  <span className="text-[10px] font-extrabold text-slate-700 dark:text-slate-200">Vet Advisory Support</span>
                 </div>
               </div>
             </div>
 
-            {/* RIGHT DETAILS: Complete Original ANIMEX Specifications, Advantages, Dosages & User Ratings */}
+            {/* RIGHT OVERVIEW: Regulatory Status, Quick-Glance Clinical Matrix & Pack Presentations */}
             <div className="lg:col-span-6 space-y-5">
               <div className="space-y-2 border-b border-slate-100 dark:border-slate-800 pb-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-black uppercase tracking-wider text-animex-orange-600 bg-animex-orange-50 border border-animex-orange-200 px-2.5 py-0.5 rounded-full">
-                    {product.category} Specifications
+                    {product.category}
                   </span>
                   <div className="flex items-center gap-1.5">
                     {product.isBestSeller && (
                       <span className="bg-amber-500 text-white text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full">
-                        ★ Best Seller
+                        Clinician Preferred
                       </span>
                     )}
                     <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full">
@@ -458,51 +429,40 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   {product.title}
                 </h1>
 
-                {product.subCategory && (
-                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                    Category: <strong className="text-slate-800 dark:text-slate-200">{product.category}</strong> • Sub-Category:{' '}
-                    <strong className="text-animex-blue-600 dark:text-sky-400">{product.subCategory}</strong>
-                  </p>
-                )}
-
-                {/* Real User Rating Row — Strictly Driven by Submitted Customer/Vet Reviews */}
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => reviewsSectionRef.current?.scrollIntoView({ behavior: 'smooth' })}
-                    className="inline-flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 px-3 py-1 rounded-xl text-xs font-extrabold text-amber-800 dark:text-amber-300 hover:border-amber-400 transition-colors cursor-pointer"
-                  >
-                    {hasRatings ? (
-                      <>
-                        <span>{avgRating.toFixed(1)}</span>
-                        <span className="flex items-center text-amber-400">
-                          {[...Array(5)].map((_, idx) => (
-                            <Star
-                              key={idx}
-                              className={`w-3.5 h-3.5 ${
-                                idx < Math.round(avgRating) ? 'fill-amber-400 text-amber-400' : 'text-slate-300'
-                              }`}
-                            />
-                          ))}
-                        </span>
-                        <span className="text-slate-600 dark:text-slate-300 font-semibold">
-                          ({totalReviews} User {totalReviews === 1 ? 'Review' : 'Reviews'})
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Star className="w-3.5 h-3.5 text-amber-500" />
-                        <span>No ratings yet — Click to Rate This Product</span>
-                      </>
-                    )}
-                  </button>
-                  <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-xl">
-                    ✓ Veterinary Feed Supplement • Quality Tested
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                  {product.subCategory && (
+                    <span>
+                      Sub-Category: <strong className="text-animex-blue-600 dark:text-sky-400">{product.subCategory}</strong>
+                    </span>
+                  )}
+                  <span>•</span>
+                  <span className="text-emerald-700 dark:text-emerald-400 font-bold">
+                    ✓ {clinical.regulatoryStatus}
                   </span>
                 </div>
               </div>
 
-              {/* Dynamic Single-Pack Indicative MRP */}
+              {/* Quick-Glance Veterinary Clinical Matrix (Intas / Virbac / Vetina Industry Layout) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Dosage Form / Presentation</div>
+                  <div className="text-xs font-black text-slate-800 dark:text-slate-100 mt-0.5">{clinical.formType}</div>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Administration Route</div>
+                  <div className="text-xs font-black text-slate-800 dark:text-slate-100 mt-0.5">{clinical.route}</div>
+                </div>
+                <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/50">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Withdrawal Period (Milk / Meat)</div>
+                  <div className="text-xs font-black text-emerald-900 dark:text-emerald-200 mt-0.5">{clinical.withdrawalPeriod}</div>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Shelf Life &amp; Standard</div>
+                  <div className="text-xs font-black text-slate-800 dark:text-slate-100 mt-0.5">24 Months • GMP Certified</div>
+                </div>
+              </div>
+
+              {/* Commercial Pack Presentation & Indicative MRP */}
               <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 space-y-1">
                 <div className="flex flex-wrap items-baseline gap-3">
                   <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
@@ -510,22 +470,22 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   </span>
                   {selectedPack && (
                     <span className="text-xs font-extrabold text-animex-blue-700 dark:text-sky-300 bg-animex-blue-50 dark:bg-slate-800 border border-animex-blue-200 dark:border-slate-700 px-2.5 py-1 rounded-lg">
-                      Selected Pack: {selectedPack}
+                      Presentation: {selectedPack}
                     </span>
                   )}
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
-                  Indicative Veterinary MRP (Veterinary Feed Supplement). Contact nearby authorized medical / stockist or corporate desk for bulk rates.
+                  Indicative Veterinary MRP. Contact nearest authorized veterinary medical store / stockist or corporate desk for institutional &amp; dealer pricing.
                 </p>
               </div>
 
-              {/* Interactive Available Pack Sizes */}
+              {/* Available Pack Presentations Selector */}
               {product.variants && product.variants.length > 0 && (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
                       <Package className="w-4 h-4 text-animex-orange-500" />
-                      <span>Available Pack Sizes:</span>
+                      <span>Commercial Pack Presentations:</span>
                     </span>
                     <span className="font-extrabold text-animex-blue-600 dark:text-sky-400">{currentPackLabel}</span>
                   </div>
@@ -557,9 +517,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 </div>
               )}
 
-              {/* Target Animals */}
+              {/* Target Species */}
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-extrabold uppercase text-slate-500 mr-1">Target Animals:</span>
+                <span className="text-[11px] font-extrabold uppercase text-slate-500 mr-1">Indicated Species:</span>
                 {(product.targetAnimals || []).map((animal) => (
                   <span
                     key={animal}
@@ -570,54 +530,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 ))}
               </div>
 
-              {/* Description */}
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                {product.description || product.summary}
-              </p>
-
-              {/* Key Clinical Benefits / Advantages (Restored from ANIMEX Modal) */}
-              {product.benefits && product.benefits.length > 0 && (
-                <div className="space-y-2 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800">
-                  <h2 className="text-xs font-black uppercase text-animex-orange-600 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4" />
-                    <span>Key Clinical Benefits &amp; Advantages</span>
-                  </h2>
-                  <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
-                    {product.benefits.map((b, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                        <span>{b}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Recommended Dosage & Directions (Restored from ANIMEX Modal) */}
-              <div className="bg-animex-blue-50 dark:bg-slate-800 p-4 rounded-2xl border border-animex-blue-200 dark:border-slate-700 text-xs space-y-1">
-                <span className="font-extrabold text-animex-blue-600 dark:text-sky-400 uppercase tracking-wider block">
-                  Recommended Dosage &amp; Directions:
-                </span>
-                <p className="text-slate-700 dark:text-slate-200 font-semibold leading-relaxed">
-                  {product.dosage}
+              {/* Clinical Overview */}
+              <div className="space-y-1.5">
+                <h2 className="text-xs font-black uppercase tracking-wider text-slate-500">Clinical Overview</h2>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {product.description || product.summary}
                 </p>
               </div>
 
-              {/* Storage, Shelf Life & Veterinary Safety Notice (Restored from ANIMEX Modal) */}
-              <div className="bg-amber-50/80 dark:bg-amber-950/20 p-4 rounded-2xl border border-amber-200/80 dark:border-amber-900/40 text-[11px] space-y-1">
-                <div className="font-extrabold text-amber-800 dark:text-amber-300 uppercase tracking-wider">
-                  Storage, Shelf Life &amp; Safety Notice
-                </div>
-                <p className="text-slate-700 dark:text-slate-300">
-                  {product.storageInfo ||
-                    'Store in a cool, dry place away from direct sunlight. Keep container tightly closed. Shelf Life: 24 Months.'}
-                </p>
-                <p className="font-bold text-amber-900 dark:text-amber-200">
-                  Veterinary Feed Supplement — Not for Human or Medicinal Use. Consult a registered veterinarian for clinical cases.
-                </p>
-              </div>
-
-              {/* Primary Advisory & Stockist Actions */}
+              {/* Primary Advisory & Stockist CTAs */}
               <div className="flex flex-col sm:flex-row gap-3 pt-1">
                 <button
                   type="button"
@@ -625,7 +546,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   className="flex-1 bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white font-black text-xs sm:text-sm py-3.5 px-5 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition-transform hover:-translate-y-0.5 cursor-pointer"
                 >
                   <MessageSquare className="w-4 h-4 fill-current" />
-                  <span>Direct Inquiry on WhatsApp</span>
+                  <span>Direct Product / Dealer Inquiry</span>
                 </button>
                 <button
                   type="button"
@@ -633,60 +554,177 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   className="bg-animex-blue-600 hover:bg-animex-blue-700 text-white font-black text-xs sm:text-sm py-3.5 px-5 rounded-2xl shadow-md flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <MapPin className="w-4 h-4" />
-                  <span>Find Nearby Medical / Stockist</span>
+                  <span>Find Nearby Stockist / Medical</span>
                 </button>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Full Active Ingredients & Composition Table (Restored from ANIMEX Modal) */}
-        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 sm:p-7 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-              <FileText className="w-5 h-5 text-animex-blue-600" />
-              <span>Active Composition (Per Serving)</span>
-            </h2>
-            {product.diseases && product.diseases.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Supports:</span>
-                {product.diseases.map((d) => (
-                  <span
-                    key={d}
-                    className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full capitalize"
+        {/* Complete Veterinary Product Monograph (Composition, Indications, Dosage, Safety & Manufacturer) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left 7 Cols: Active Composition + Key Clinical Indications */}
+          <div className="lg:col-span-7 space-y-6">
+            {/* Active Composition Table */}
+            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                  <FlaskConical className="w-5 h-5 text-animex-blue-600" />
+                  <span>Active Composition &amp; Nutritional Profile</span>
+                </h2>
+                <span className="text-[11px] font-bold text-slate-400">Standardized Per Serving</span>
+              </div>
+              <div className="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden divide-y divide-slate-200 dark:divide-slate-700">
+                {(product.ingredients || []).map((ing, i) => (
+                  <div
+                    key={i}
+                    className={`px-4 py-3 flex items-center justify-between gap-3 text-xs ${
+                      i % 2 === 0 ? 'bg-slate-50/70 dark:bg-slate-800/40' : 'bg-white dark:bg-slate-900'
+                    }`}
                   >
-                    {d.replace(/-/g, ' ')}
-                  </span>
+                    <span className="font-bold text-slate-800 dark:text-slate-200">{ing.name}</span>
+                    <span className="font-mono font-black text-animex-blue-700 dark:text-sky-400 shrink-0">
+                      {ing.quantity}
+                    </span>
+                  </div>
                 ))}
+                <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between gap-3 text-[11px] text-slate-500">
+                  <span className="font-semibold">Excipients &amp; Flavored Stabilized Base</span>
+                  <span className="font-mono font-bold">q.s.</span>
+                </div>
               </div>
-            )}
+            </div>
+
+            {/* Therapeutic Indications & Key Benefits */}
+            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-animex-orange-500" />
+                  <span>Indications &amp; Clinical Advantages</span>
+                </h2>
+              </div>
+
+              {product.benefits && product.benefits.length > 0 && (
+                <ul className="space-y-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+                  {product.benefits.map((b, i) => (
+                    <li key={i} className="flex items-start gap-2.5 bg-slate-50/70 dark:bg-slate-800/40 px-3.5 py-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                      <span>{b}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {product.diseases && product.diseases.length > 0 && (
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 block">
+                    Recommended For Conditions / Symptoms:
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {product.diseases.map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => onNavigateTab('disease-solutions')}
+                        className="bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[11px] font-bold px-3 py-1 rounded-full capitalize transition-colors"
+                      >
+                        {d.replace(/-/g, ' ')}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-            {(product.ingredients || []).map((ing, i) => (
-              <div
-                key={i}
-                className="bg-slate-50 dark:bg-slate-800/70 px-4 py-3 rounded-xl border border-slate-200/80 dark:border-slate-700 flex flex-col justify-between gap-1 text-xs"
-              >
-                <span className="font-bold text-slate-700 dark:text-slate-200">{ing.name}</span>
-                <span className="font-mono font-black text-animex-orange-600 dark:text-animex-orange-400">
-                  {ing.quantity}
-                </span>
+
+          {/* Right 5 Cols: Dosage, Storage, Contraindications & Manufacturer Contact */}
+          <div className="lg:col-span-5 space-y-6">
+            {/* Species-Wise Dosage & Administration */}
+            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 space-y-3">
+              <h2 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                <Stethoscope className="w-5 h-5 text-emerald-600" />
+                <span>Dosage &amp; Administration</span>
+              </h2>
+              <div className="bg-animex-blue-50/70 dark:bg-slate-800 border border-animex-blue-200 dark:border-slate-700 rounded-2xl p-4 space-y-2 text-xs">
+                <div className="font-extrabold text-animex-blue-700 dark:text-sky-400">
+                  Route: {clinical.route}
+                </div>
+                <p className="text-slate-800 dark:text-slate-200 font-semibold leading-relaxed text-xs sm:text-sm">
+                  {product.dosage}
+                </p>
               </div>
-            ))}
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                Or as directed by a Registered Veterinary Practitioner depending on animal body weight and production stage.
+              </p>
+            </div>
+
+            {/* Storage, Safety Precautions & Withdrawal */}
+            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 space-y-3">
+              <h2 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                <ShieldAlert className="w-5 h-5 text-amber-500" />
+                <span>Storage, Precautions &amp; Safety</span>
+              </h2>
+              <div className="space-y-2.5 text-xs text-slate-700 dark:text-slate-300">
+                <div className="bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 rounded-xl p-3.5 space-y-1">
+                  <div className="font-extrabold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>Storage &amp; Shelf Life</span>
+                  </div>
+                  <p>{product.storageInfo || 'Store in a cool, dry place away from direct sunlight below 25°C. Keep container tightly closed. Shelf Life: 24 Months.'}</p>
+                </div>
+                <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-3.5 space-y-1">
+                  <div className="font-extrabold text-slate-900 dark:text-white">Precautions &amp; Disclaimer</div>
+                  <p>
+                    <strong>Veterinary Feed Supplement — Not for Human or Medicinal Use.</strong> Shake liquid suspensions well before administration. Keep out of reach of children.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Manufacturer & Technical Contact Desk */}
+            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 space-y-3">
+              <h2 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-animex-blue-600" />
+                <span>Manufactured &amp; Marketed By</span>
+              </h2>
+              <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
+                <p className="font-black text-slate-900 dark:text-white">
+                  {companyInfo?.name || 'ANIMEX Animal Health Care Private Limited'}
+                </p>
+                <p>{companyInfo?.address || '0208/RVN Havaldar Mala, Bahadurpur, Kopargaon Jawalke, Dist. Ahmednagar - 423605, Maharashtra, India'}</p>
+                <p className="font-mono text-[11px] text-slate-500">CIN: {companyInfo?.cin || 'U46497PN2026PTC256177'}</p>
+                <div className="pt-2 flex flex-wrap gap-2">
+                  <a
+                    href={`tel:${contactPhone.replace(/\s+/g, '')}`}
+                    className="inline-flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-animex-blue-50 text-slate-800 dark:text-slate-200 px-3 py-1.5 rounded-xl font-bold border border-slate-200 dark:border-slate-700"
+                  >
+                    <PhoneCall className="w-3.5 h-3.5 text-animex-blue-600" />
+                    <span>{contactPhone}</span>
+                  </a>
+                  <a
+                    href={`mailto:${contactEmail}?subject=${encodeURIComponent(`Product Inquiry: ${product.title}`)}`}
+                    className="inline-flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-animex-blue-50 text-slate-800 dark:text-slate-200 px-3 py-1.5 rounded-xl font-bold border border-slate-200 dark:border-slate-700"
+                  >
+                    <Mail className="w-3.5 h-3.5 text-animex-orange-500" />
+                    <span>Email Desk</span>
+                  </a>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Direct Corporate Desk / WhatsApp Inquiry Form (Restored from ANIMEX Modal) */}
+        {/* Direct Corporate Desk / Dealer Quotation Inquiry Box */}
         <div
           ref={inquirySectionRef}
           className="bg-gradient-to-r from-animex-blue-900 via-slate-900 to-animex-blue-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl space-y-4 border border-slate-800"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black">Request Dealer Quotation / Product Inquiry</h2>
+              <h2 className="text-lg font-black">Request Dealer Quotation / Veterinary Inquiry</h2>
               <p className="text-xs text-slate-300">
-                Selected Pack Size: <strong>{currentPackLabel}</strong>
-                {activePackMrp || product.mrp ? ` • MRP: ${activePackMrp || product.mrp}` : ''}
+                Selected Presentation: <strong>{currentPackLabel}</strong>
+                {activePackMrp || product.mrp ? ` • Indicative MRP: ${activePackMrp || product.mrp}` : ''}
               </p>
             </div>
             <a
@@ -705,7 +743,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               <div className="flex items-start gap-2 font-bold">
                 <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
                 <span>
-                  Inquiry for {product.title} ({currentPackLabel}) saved to ANIMEX Portal and ready on WhatsApp!
+                  Inquiry for {product.title} ({currentPackLabel}) logged to ANIMEX Portal and ready on WhatsApp!
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -780,149 +818,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           )}
         </div>
 
-        {/* User-Driven Ratings & Reviews Section */}
-        <div
-          ref={reviewsSectionRef}
-          className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 sm:p-8 space-y-5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <Star className="w-5 h-5 fill-amber-400 text-amber-400" />
-              <span>Customer &amp; Veterinary Reviews ({totalReviews})</span>
-            </h2>
-            <span className="text-xs font-extrabold text-amber-700 dark:text-amber-400">
-              {hasRatings ? `User Rating: ${avgRating.toFixed(1)} / 5.0` : 'Awaiting First User Rating'}
-            </span>
-          </div>
-
-          {reviewsLoading ? (
-            <p className="text-xs text-slate-400">Loading reviews...</p>
-          ) : reviews.length === 0 ? (
-            <p className="text-xs text-slate-500">
-              No reviews yet for this product. Farmers, dairy owners, and veterinarians can rate this formulation below!
-            </p>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {reviews.map((rev) => (
-                <div
-                  key={rev.id}
-                  className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 space-y-2"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-0.5 text-amber-500">
-                      {[...Array(5)].map((_, idx) => (
-                        <Star
-                          key={idx}
-                          className={`w-3.5 h-3.5 ${
-                            idx < rev.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    {rev.verified && (
-                      <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-md">
-                        ✓ Verified User
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">"{rev.comment}"</p>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                    <strong className="text-slate-900 dark:text-white">{rev.reviewerName}</strong>
-                    <span>{rev.location}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Interactive Star Rating & Review Form (Users set the rating) */}
-          <form
-            onSubmit={handleReviewSubmit}
-            className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-black text-slate-900 dark:text-white">
-                Rate This Product &amp; Share Your Experience ({reviewRating} / 5 Stars)
-              </span>
-              <div className="flex items-center gap-1">
-                {[1, 2, 3, 4, 5].map((starVal) => (
-                  <button
-                    type="button"
-                    key={starVal}
-                    onClick={() => setReviewRating(starVal)}
-                    className="p-0.5 hover:scale-110 transition-transform cursor-pointer"
-                    title={`Give ${starVal} star${starVal > 1 ? 's' : ''}`}
-                  >
-                    <Star
-                      className={`w-5 h-5 ${
-                        starVal <= reviewRating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'
-                      }`}
-                    />
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {reviewStatus && (
-              <div
-                className={`text-xs font-bold px-3 py-2 rounded-xl ${
-                  reviewStatus.type === 'success'
-                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
-                    : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30'
-                }`}
-              >
-                {reviewStatus.msg}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-              <input
-                type="text"
-                value={reviewName}
-                onChange={(e) => setReviewName(sanitizeAlphaText(e.target.value))}
-                placeholder="Your Name *"
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white"
-              />
-              <input
-                type="text"
-                value={reviewLocation}
-                onChange={(e) => setReviewLocation(e.target.value)}
-                placeholder="Village / Taluka / City"
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white"
-              />
-              <select
-                value={reviewAnimalType}
-                onChange={(e) => setReviewAnimalType(e.target.value)}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white"
-              >
-                <option value="Dairy Farmer">Dairy Farmer</option>
-                <option value="Veterinary Doctor">Veterinary Doctor</option>
-                <option value="Goat / Sheep Breeder">Goat / Sheep Breeder</option>
-                <option value="Poultry Farmer">Poultry Farmer</option>
-                <option value="Medical Store / Dealer">Medical Store / Dealer</option>
-              </select>
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-2.5 text-xs">
-              <input
-                type="text"
-                value={reviewComment}
-                onChange={(e) => setReviewComment(e.target.value)}
-                placeholder="Share field results or how this formulation helped livestock..."
-                className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white"
-              />
-              <button
-                type="submit"
-                disabled={reviewSubmitting}
-                className="bg-animex-blue-600 hover:bg-animex-blue-700 text-white font-black px-5 py-2 rounded-xl transition-colors"
-              >
-                {reviewSubmitting ? 'Submitting...' : 'Submit Rating & Review'}
-              </button>
-            </div>
-          </form>
-        </div>
-
-        {/* Related Category & SubCategory Products Horizontal Carousel */}
+        {/* Related Category & SubCategory Products Horizontal Carousel (No ugly scrollbar!) */}
         {relatedProducts.length > 0 && (
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 p-5 sm:p-7 space-y-4">
             <div className="flex items-center justify-between gap-3">
@@ -956,54 +852,41 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
             <div
               ref={relatedScrollRef}
-              className="flex gap-4 overflow-x-auto pb-2 scroll-smooth snap-x"
+              className="flex gap-4 overflow-x-auto no-scrollbar pb-1 scroll-smooth snap-x"
             >
-              {relatedProducts.map((rp) => {
-                const rpHasRating = Number(rp.reviewCount || 0) > 0 && Number(rp.rating || 0) > 0;
-                return (
-                  <div
-                    key={rp.id}
-                    onClick={() => onSelectProduct(rp)}
-                    className="snap-start shrink-0 w-52 sm:w-56 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 hover:border-animex-blue-500 hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col group"
-                  >
-                    <div className="h-44 bg-white p-4 border-b border-slate-100 flex items-center justify-center">
-                      <img
-                        src={rp.image}
-                        alt={rp.title}
-                        className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
-                      />
+              {relatedProducts.map((rp) => (
+                <div
+                  key={rp.id}
+                  onClick={() => onSelectProduct(rp)}
+                  className="snap-start shrink-0 w-52 sm:w-56 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 hover:border-animex-blue-500 hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col group"
+                >
+                  <div className="h-44 bg-white p-4 border-b border-slate-100 flex items-center justify-center">
+                    <img
+                      src={rp.image}
+                      alt={rp.title}
+                      className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+                  <div className="p-3.5 flex-1 flex flex-col justify-between gap-2">
+                    <div className="space-y-1">
+                      <span className="inline-block text-[10px] font-extrabold text-animex-blue-600 dark:text-sky-400 bg-animex-blue-50 dark:bg-slate-800 px-2 py-0.5 rounded-md truncate max-w-full">
+                        {rp.subCategory || rp.category}
+                      </span>
+                      <h3 className="text-xs font-extrabold text-slate-900 dark:text-white line-clamp-2 group-hover:text-animex-blue-600">
+                        {rp.title}
+                      </h3>
                     </div>
-                    <div className="p-3.5 flex-1 flex flex-col justify-between gap-2">
-                      <div className="space-y-1">
-                        <span className="inline-block text-[10px] font-extrabold text-animex-blue-600 dark:text-sky-400 bg-animex-blue-50 dark:bg-slate-800 px-2 py-0.5 rounded-md truncate max-w-full">
-                          {rp.subCategory || rp.category}
-                        </span>
-                        <h3 className="text-xs font-extrabold text-slate-900 dark:text-white line-clamp-2 group-hover:text-animex-blue-600">
-                          {rp.title}
-                        </h3>
+                    <div className="space-y-1 pt-1 border-t border-slate-100 dark:border-slate-700/70">
+                      <div className="text-[11px] font-black text-emerald-700 dark:text-emerald-400">
+                        {getPackMrpDisplay(rp) || 'Ask Rate'}
                       </div>
-                      <div className="space-y-1 pt-1 border-t border-slate-100 dark:border-slate-700/70">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="font-black text-emerald-700 dark:text-emerald-400">
-                            {getPackMrpDisplay(rp) || 'Ask Rate'}
-                          </span>
-                          {rpHasRating ? (
-                            <span className="flex items-center gap-0.5 text-amber-600 font-bold">
-                              <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                              {Number(rp.rating).toFixed(1)} ({rp.reviewCount})
-                            </span>
-                          ) : (
-                            <span className="text-[10px] text-slate-400 font-semibold">Rate</span>
-                          )}
-                        </div>
-                        <p className="text-[10px] text-slate-400 truncate">
-                          {rp.variants?.[0] || 'Standard Pack'}
-                        </p>
-                      </div>
+                      <p className="text-[10px] text-slate-400 truncate">
+                        {rp.variants?.[0] || 'Standard Pack'}
+                      </p>
                     </div>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -1037,7 +920,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               className="max-h-[70vh] w-auto object-contain"
             />
             {galleryImages.length > 1 && (
-              <div className="flex items-center gap-2 overflow-x-auto max-w-full pt-2">
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full pt-2">
                 {galleryImages.map((imgUrl, idx) => (
                   <button
                     key={idx}
