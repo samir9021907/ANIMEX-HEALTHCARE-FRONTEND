@@ -135,21 +135,15 @@ export const BlogsPage: React.FC<BlogsPageProps> = ({ blogs }) => {
                 <div>
                   {blog.coverImage ? (
                     isAnimalPhoto ? (
-                      <div className="h-52 overflow-hidden relative bg-emerald-50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-800 flex items-center justify-center p-2.5">
-                        <img
-                          src={blog.coverImage}
-                          alt=""
-                          aria-hidden="true"
-                          className="absolute inset-0 w-full h-full object-cover blur-md scale-110 opacity-45"
-                        />
+                      <div className="h-64 sm:h-72 overflow-hidden bg-slate-100 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-800">
                         <img
                           src={blog.coverImage}
                           alt={blog.title}
-                          className="relative z-10 h-full w-auto max-w-full object-contain rounded-xl shadow-md group-hover:scale-105 transition-transform duration-500"
+                          className="w-full h-full object-cover object-[center_42%] group-hover:scale-105 transition-transform duration-500"
                         />
                       </div>
                     ) : (
-                      <div className="h-52 overflow-hidden bg-white p-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-center">
+                      <div className="h-64 sm:h-72 overflow-hidden bg-white p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-center">
                         <img
                           src={blog.coverImage}
                           alt={blog.title}
@@ -221,21 +215,15 @@ export const BlogsPage: React.FC<BlogsPageProps> = ({ blogs }) => {
               
               {selectedBlog.coverImage && (
                 selectedBlog.coverImage.includes('/images/animals/') ? (
-                  <div className="h-56 sm:h-72 rounded-2xl overflow-hidden relative bg-emerald-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 flex items-center justify-center p-3">
-                    <img
-                      src={selectedBlog.coverImage}
-                      alt=""
-                      aria-hidden="true"
-                      className="absolute inset-0 w-full h-full object-cover blur-lg scale-110 opacity-45"
-                    />
+                  <div className="h-64 sm:h-80 rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800">
                     <img
                       src={selectedBlog.coverImage}
                       alt={selectedBlog.title}
-                      className="relative z-10 h-full w-auto max-w-full object-contain rounded-xl shadow-lg"
+                      className="w-full h-full object-cover object-[center_42%]"
                     />
                   </div>
                 ) : (
-                  <div className="h-52 sm:h-72 rounded-2xl overflow-hidden bg-white p-4 border border-slate-200 dark:border-slate-800 flex items-center justify-center">
+                  <div className="h-64 sm:h-72 rounded-2xl overflow-hidden bg-white p-4 border border-slate-200 dark:border-slate-800 flex items-center justify-center">
                     <img
                       src={selectedBlog.coverImage}
                       alt={selectedBlog.title}

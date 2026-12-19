@@ -794,21 +794,15 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <div>
                   {blog.coverImage ? (
                     isAnimalPhoto ? (
-                      <div className="h-48 overflow-hidden relative bg-emerald-50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-800 flex items-center justify-center p-2">
-                        <img
-                          src={blog.coverImage}
-                          alt=""
-                          aria-hidden="true"
-                          className="absolute inset-0 w-full h-full object-cover blur-md scale-110 opacity-45"
-                        />
+                      <div className="h-64 sm:h-72 overflow-hidden bg-slate-100 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-800">
                         <img
                           src={blog.coverImage}
                           alt={blog.title}
-                          className="relative z-10 h-full w-auto max-w-full object-contain rounded-xl shadow-md group-hover:scale-105 transition-transform duration-500"
+                          className="w-full h-full object-cover object-[center_42%] group-hover:scale-105 transition-transform duration-500"
                         />
                       </div>
                     ) : (
-                      <div className="h-48 overflow-hidden bg-white p-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-center">
+                      <div className="h-64 sm:h-72 overflow-hidden bg-white p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-center">
                         <img
                           src={blog.coverImage}
                           alt={blog.title}
