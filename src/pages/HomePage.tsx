@@ -783,52 +783,62 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {blogs.map((blog) => (
-            <div
-              key={blog.id}
-              onClick={() => setActiveTab('blogs')}
-              className="glass-card rounded-3xl overflow-hidden cursor-pointer group border border-slate-200 dark:border-slate-800 flex flex-col justify-between"
-            >
-              <div>
-                {blog.coverImage ? (
-                  <div className="h-44 overflow-hidden relative">
-                    <img
-                      src={blog.coverImage}
-                      alt={blog.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <span className="absolute top-3 left-3 bg-animex-orange-500 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-full">
-                      {blog.category}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="h-28 bg-[linear-gradient(135deg,#081A33_0%,#0A3260_55%,#EA580C_100%)] p-4 flex flex-col justify-between relative overflow-hidden">
-                    <span className="bg-animex-orange-500 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-full self-start z-10">
-                      {blog.category}
-                    </span>
-                    <Stethoscope className="w-12 h-12 text-white/15 absolute right-4 bottom-2" />
-                  </div>
-                )}
+          {blogs.map((blog) => {
+            const isAnimalPhoto = Boolean(blog.coverImage && blog.coverImage.includes('/images/animals/'));
+            return (
+              <div
+                key={blog.id}
+                onClick={() => setActiveTab('blogs')}
+                className="bg-white dark:bg-slate-900 rounded-3xl overflow-hidden cursor-pointer group border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
+              >
+                <div>
+                  {blog.coverImage ? (
+                    <div
+                      className={`h-48 overflow-hidden border-b border-slate-100 dark:border-slate-800 flex items-center justify-center ${
+                        isAnimalPhoto ? 'bg-slate-100 dark:bg-slate-800' : 'bg-white p-3'
+                      }`}
+                    >
+                      <img
+                        src={blog.coverImage}
+                        alt={blog.title}
+                        className={
+                          isAnimalPhoto
+                            ? 'w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500'
+                            : 'max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-500'
+                        }
+                      />
+                    </div>
+                  ) : (
+                    <div className="h-32 bg-[linear-gradient(135deg,#081A33_0%,#0A3260_55%,#EA580C_100%)] p-4 flex items-center justify-center relative overflow-hidden">
+                      <Stethoscope className="w-12 h-12 text-white/25" />
+                    </div>
+                  )}
 
-                <div className="p-5 space-y-2">
-                  <span className="text-[10px] text-slate-400 font-semibold">{blog.date}</span>
-                  <h3 className="text-sm font-black text-slate-900 dark:text-white group-hover:text-animex-blue-600 transition-colors line-clamp-2">
-                    {blog.title}
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-3 leading-relaxed">
-                    {blog.excerpt}
-                  </p>
+                  <div className="p-5 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-block bg-animex-orange-50 dark:bg-orange-950/40 text-animex-orange-600 dark:text-orange-400 border border-animex-orange-200 dark:border-orange-800/40 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full">
+                        {blog.category}
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-semibold">{blog.date}</span>
+                    </div>
+                    <h3 className="text-sm font-black text-slate-900 dark:text-white group-hover:text-animex-blue-600 transition-colors line-clamp-2">
+                      {blog.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-3 leading-relaxed">
+                      {blog.excerpt}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="p-5 pt-0">
+                  <span className="text-xs font-extrabold text-animex-blue-600 dark:text-sky-400 group-hover:text-animex-orange-500 flex items-center gap-1">
+                    <span>Read Article</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </span>
                 </div>
               </div>
-
-              <div className="p-5 pt-0">
-                <span className="text-xs font-extrabold text-animex-blue-600 dark:text-sky-400 group-hover:text-animex-orange-500 flex items-center gap-1">
-                  <span>Read Article</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 

@@ -124,64 +124,75 @@ export const BlogsPage: React.FC<BlogsPageProps> = ({ blogs }) => {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredBlogs.map((blog) => (
-            <div
-              key={blog.id}
-              onClick={() => setSelectedBlog(blog)}
-              className="bg-white dark:bg-slate-900 rounded-3xl overflow-hidden cursor-pointer border border-slate-200 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1"
-            >
-              <div>
-                {blog.coverImage ? (
-                  <div className="h-52 overflow-hidden relative">
-                    <img
-                      src={blog.coverImage}
-                      alt={blog.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <span className="absolute top-3 left-3 bg-animex-orange-500 text-white text-[10px] font-black uppercase px-3.5 py-1 rounded-full shadow-md z-10">
-                      {blog.category}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="h-32 bg-[linear-gradient(135deg,#081A33_0%,#0A3260_55%,#EA580C_100%)] p-5 flex flex-col justify-between relative overflow-hidden">
-                    <span className="bg-animex-orange-500 text-white text-[10px] font-black uppercase px-3.5 py-1 rounded-full shadow-md self-start z-10">
-                      {blog.category}
-                    </span>
-                    <BookOpen className="w-16 h-16 text-white/15 absolute right-4 bottom-2" />
-                  </div>
-                )}
+          {filteredBlogs.map((blog) => {
+            const isAnimalPhoto = Boolean(blog.coverImage && blog.coverImage.includes('/images/animals/'));
+            return (
+              <div
+                key={blog.id}
+                onClick={() => setSelectedBlog(blog)}
+                className="bg-white dark:bg-slate-900 rounded-3xl overflow-hidden cursor-pointer border border-slate-200 dark:border-slate-800 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1"
+              >
+                <div>
+                  {blog.coverImage ? (
+                    <div
+                      className={`h-52 overflow-hidden border-b border-slate-100 dark:border-slate-800 flex items-center justify-center ${
+                        isAnimalPhoto ? 'bg-slate-100 dark:bg-slate-800' : 'bg-white p-3.5'
+                      }`}
+                    >
+                      <img
+                        src={blog.coverImage}
+                        alt={blog.title}
+                        className={
+                          isAnimalPhoto
+                            ? 'w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500'
+                            : 'max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-500'
+                        }
+                      />
+                    </div>
+                  ) : (
+                    <div className="h-32 bg-[linear-gradient(135deg,#081A33_0%,#0A3260_55%,#EA580C_100%)] p-5 flex items-center justify-center relative overflow-hidden">
+                      <BookOpen className="w-16 h-16 text-white/25" />
+                    </div>
+                  )}
 
-                <div className="p-6 space-y-3">
-                  <div className="flex items-center gap-3 text-[11px] text-slate-400 font-semibold">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5 text-animex-blue-500" />
-                      <span>{blog.date}</span>
-                    </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1">
-                      <User className="w-3.5 h-3.5 text-animex-green-500" />
-                      <span>ANIMEX Veterinary Experts</span>
-                    </span>
+                  <div className="p-6 space-y-3">
+                    <div>
+                      <span className="inline-block bg-animex-orange-50 dark:bg-orange-950/40 text-animex-orange-600 dark:text-orange-400 border border-animex-orange-200 dark:border-orange-800/40 text-[10px] font-black uppercase px-3 py-1 rounded-full">
+                        {blog.category}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-3 text-[11px] text-slate-400 font-semibold">
+                      <span className="flex items-center gap-1">
+                        <Calendar className="w-3.5 h-3.5 text-animex-blue-500" />
+                        <span>{blog.date}</span>
+                      </span>
+                      <span>•</span>
+                      <span className="flex items-center gap-1">
+                        <User className="w-3.5 h-3.5 text-animex-green-500" />
+                        <span>ANIMEX Veterinary Experts</span>
+                      </span>
+                    </div>
+
+                    <h2 className="text-base font-black text-slate-900 dark:text-white group-hover:text-animex-blue-600 dark:group-hover:text-sky-400 transition-colors line-clamp-2 leading-snug">
+                      {blog.title}
+                    </h2>
+
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-3 font-medium">
+                      {blog.excerpt}
+                    </p>
                   </div>
+                </div>
 
-                  <h2 className="text-base font-black text-slate-900 dark:text-white group-hover:text-animex-blue-600 dark:group-hover:text-sky-400 transition-colors line-clamp-2 leading-snug">
-                    {blog.title}
-                  </h2>
-
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-3 font-medium">
-                    {blog.excerpt}
-                  </p>
+                <div className="p-6 pt-0">
+                  <span className="text-xs font-black text-animex-orange-500 flex items-center gap-1.5 group-hover:translate-x-1 transition-transform">
+                    <span>Read Full Article &amp; Recommendations</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </span>
                 </div>
               </div>
-
-              <div className="p-6 pt-0">
-                <span className="text-xs font-black text-animex-orange-500 flex items-center gap-1.5 group-hover:translate-x-1 transition-transform">
-                  <span>Read Full Article & Recommendations</span>
-                  <ChevronRight className="w-4 h-4" />
-                </span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -200,20 +211,29 @@ export const BlogsPage: React.FC<BlogsPageProps> = ({ blogs }) => {
 
             <div className="overflow-y-auto p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6">
               
-              {selectedBlog.coverImage ? (
-                <div className="h-48 sm:h-72 rounded-2xl overflow-hidden relative shadow-inner">
-                  <img src={selectedBlog.coverImage} alt={selectedBlog.title} className="w-full h-full object-cover" />
-                  <span className="absolute top-4 left-4 bg-animex-orange-500 text-white text-xs font-black uppercase px-4 py-1.5 rounded-full shadow-lg">
-                    {selectedBlog.category}
-                  </span>
-                </div>
-              ) : (
-                <div>
-                  <span className="inline-block bg-animex-orange-500 text-white text-xs font-black uppercase px-4 py-1.5 rounded-full shadow-md">
-                    {selectedBlog.category}
-                  </span>
+              {selectedBlog.coverImage && (
+                <div
+                  className={`h-52 sm:h-72 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex items-center justify-center ${
+                    selectedBlog.coverImage.includes('/images/animals/') ? 'bg-slate-100 dark:bg-slate-800' : 'bg-white p-4'
+                  }`}
+                >
+                  <img
+                    src={selectedBlog.coverImage}
+                    alt={selectedBlog.title}
+                    className={
+                      selectedBlog.coverImage.includes('/images/animals/')
+                        ? 'w-full h-full object-cover object-top'
+                        : 'max-w-full max-h-full object-contain'
+                    }
+                  />
                 </div>
               )}
+
+              <div>
+                <span className="inline-block bg-animex-orange-500 text-white text-xs font-black uppercase px-4 py-1.5 rounded-full shadow-sm">
+                  {selectedBlog.category}
+                </span>
+              </div>
 
               <div className="space-y-3">
                 <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-sans leading-tight">
