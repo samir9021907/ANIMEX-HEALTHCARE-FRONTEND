@@ -47,11 +47,12 @@ interface ProductDetailPageProps {
 }
 
 const ANGLE_LABELS = [
-  'Front Studio',
-  'Back & Composition',
-  'Top Cap & Seal',
+  'Front View',
+  'Left Side Profile',
+  '3/4 Studio Angle',
+  'Top Cap & Handle',
+  'Back Label & Dosage',
   'Official Poster',
-  'Packaging Angle',
 ];
 
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
