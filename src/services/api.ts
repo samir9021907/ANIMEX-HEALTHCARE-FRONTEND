@@ -128,6 +128,47 @@ export const registerDealer = async (dealerData: any) => {
 };
 
 export const CUSTOMER_TOKEN_KEY = 'animex_customer_token';
+export const ADMIN_TOKEN_KEY = 'animex_admin_token';
+export const ADMIN_AUTH_KEY = 'animex_admin_auth';
+export const ADMIN_SESSION_KEY = 'animex_portal_session';
+
+export const setAdminToken = (token: string) => {
+  try {
+    if (token) localStorage.setItem(ADMIN_TOKEN_KEY, token);
+    else localStorage.removeItem(ADMIN_TOKEN_KEY);
+  } catch {}
+};
+
+export const getAdminToken = (): string => {
+  try {
+    return localStorage.getItem(ADMIN_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+};
+
+export const portalLoginApi = (identifier: string, password: string) =>
+  (async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier, password }),
+      });
+      const json = await response.json().catch(() => null);
+      if (!response.ok) {
+        return {
+          success: false,
+          status: response.status,
+          message: json?.message || `Request failed (${response.status})`,
+        };
+      }
+      return json;
+    } catch (error) {
+      console.warn('Portal auth request failed:', error);
+      return null;
+    }
+  })();
 
 export const getCustomerToken = (): string => {
   try {

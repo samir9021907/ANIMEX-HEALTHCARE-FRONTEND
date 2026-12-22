@@ -36,6 +36,8 @@ interface HeaderProps {
   darkMode: boolean;
   setDarkMode: (val: boolean) => void;
   currentUser?: CustomerUser | null;
+  isAdmin?: boolean;
+  onOpenAdminDashboard?: () => void;
   wishlistCount?: number;
   onOpenFavorites?: () => void;
   onSelectProfileSection?: (section: ProfileSubTab) => void;
@@ -50,6 +52,8 @@ export const Header: React.FC<HeaderProps> = ({
   darkMode,
   setDarkMode,
   currentUser,
+  isAdmin = false,
+  onOpenAdminDashboard,
   wishlistCount = 0,
   onOpenFavorites,
   onSelectProfileSection,
@@ -196,6 +200,16 @@ export const Header: React.FC<HeaderProps> = ({
               <span>{t('whatsappInquiry')}</span>
             </a>
 
+            {isAdmin && onOpenAdminDashboard && (
+              <button
+                onClick={onOpenAdminDashboard}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black whitespace-nowrap bg-slate-900 text-white hover:bg-animex-blue-700 transition-colors"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Admin Dashboard</span>
+              </button>
+            )}
+
             {currentUser ? (
               <div className="relative" ref={profileDropdownRef}>
                 <button
@@ -321,6 +335,18 @@ export const Header: React.FC<HeaderProps> = ({
               <User className="w-4 h-4" />
               <span>{currentUser ? currentUser.fullName.split(' ')[0] : 'Sign In'}</span>
             </button>
+
+            {isAdmin && onOpenAdminDashboard && (
+              <button
+                onClick={() => {
+                  onOpenAdminDashboard();
+                  setMobileMenuOpen(false);
+                }}
+                className="px-2.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold"
+              >
+                Admin
+              </button>
+            )}
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
