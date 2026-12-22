@@ -9,6 +9,10 @@ import {
   customerChangePasswordApi,
   customerMyEnquiriesApi,
   setCustomerToken,
+  portalLoginApi,
+  setAdminToken,
+  ADMIN_AUTH_KEY,
+  ADMIN_SESSION_KEY,
 } from '../services/api';
 import {
   sanitizeAlphaText,
@@ -50,6 +54,7 @@ export type ProfileSubTab = 'overview' | 'inquiries' | 'favorites' | 'security' 
 interface AuthPageProps {
   currentUser: CustomerUser | null;
   onLoginSuccess: (user: CustomerUser) => void;
+  onAdminLoginSuccess: (session: { name: string; role: string; isOwner: boolean; allowedTabs: string[] }) => void;
   onUpdateProfile: (user: CustomerUser) => void;
   onLogout: () => void;
   onNavigateHome: () => void;
@@ -76,6 +81,7 @@ const formatAccountDate = (dateStr?: string): string => {
 export const AuthPage: React.FC<AuthPageProps> = ({
   currentUser,
   onLoginSuccess,
+  onAdminLoginSuccess,
   onUpdateProfile,
   onLogout,
   onNavigateTab,
@@ -166,17 +172,41 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     setAuthLoading(true);
     try {
       const res = await customerLoginApi(identifier.trim(), loginPassword);
-      if (!res) {
+      if (res?.success && res.token && res.user) {
+        setCustomerToken(res.token);
+        setLoginPassword('');
+        onLoginSuccess(res.user);
+        return;
+      }
+
+      const portalRes = await portalLoginApi(identifier.trim(), loginPassword);
+      if (portalRes?.success && portalRes.token && portalRes.user) {
+        const portalUser = portalRes.user;
+        const role = String(portalUser.role || '').trim().toUpperCase();
+        const isOwner = Boolean(portalUser.isOwner || portalUser.allowedTabs?.includes('ALL'));
+        if (role === 'ADMIN' && isOwner) {
+          const session = {
+            name: portalUser.name || 'Administrator',
+            role,
+            isOwner,
+            allowedTabs: Array.isArray(portalUser.allowedTabs) ? portalUser.allowedTabs : ['overview'],
+          };
+          setAdminToken(portalRes.token);
+          localStorage.setItem(ADMIN_AUTH_KEY, 'true');
+          localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session));
+          setLoginPassword('');
+          onAdminLoginSuccess(session);
+          return;
+        }
+        setAuthError('This account does not have full administrator dashboard access.');
+        return;
+      }
+
+      if (!res && !portalRes) {
         setAuthError('Server unreachable. Please try again in a moment.');
         return;
       }
-      if (!res.success || !res.token || !res.user) {
-        setAuthError(res.message || 'Invalid mobile/email or password.');
-        return;
-      }
-      setCustomerToken(res.token);
-      setLoginPassword('');
-      onLoginSuccess(res.user);
+      setAuthError(portalRes?.message || res?.message || 'Invalid mobile/email or password.');
     } finally {
       setAuthLoading(false);
     }

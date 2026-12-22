@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
 import { Header } from './components/ui/Header';
 import { Footer } from './components/ui/Footer';
 import { HomePage } from './pages/HomePage';
@@ -40,6 +40,8 @@ import {
   setCustomerToken,
 } from './services/api';
 import { ArrowLeft } from 'lucide-react';
+const AdminApp = lazy(() => import('./admin/App'));
+import { getAdminToken, setAdminToken, ADMIN_AUTH_KEY, ADMIN_SESSION_KEY } from './services/api';
 
 const VALID_TABS = new Set([
   'home',
@@ -50,6 +52,7 @@ const VALID_TABS = new Set([
   'blogs',
   'contact',
   'profile',
+  'admin-dashboard',
 ]);
 
 const resolveInitialTab = (): string => {
@@ -70,6 +73,16 @@ export const App: React.FC = () => {
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
+    }
+  });
+  const [isAdmin, setIsAdmin] = useState<boolean>(() => {
+    try {
+      if (localStorage.getItem(ADMIN_AUTH_KEY) !== 'true' || !getAdminToken()) return false;
+      const session = JSON.parse(localStorage.getItem(ADMIN_SESSION_KEY) || '{}');
+      return String(session.role || '').trim().toUpperCase() === 'ADMIN'
+        && (Boolean(session.isOwner) || (Array.isArray(session.allowedTabs) && session.allowedTabs.includes('ALL')));
+    } catch {
+      return false;
     }
   });
 
@@ -393,10 +406,17 @@ export const App: React.FC = () => {
 
   const handleLoginSuccess = (user: CustomerUser) => {
     setCurrentUser(user);
+    setIsAdmin(false);
     try {
       localStorage.setItem('animex_current_user', JSON.stringify(user));
     } catch {}
     setProfileSection('overview');
+  };
+
+  const handleAdminLoginSuccess = () => {
+    setIsAdmin(true);
+    setCurrentUser(null);
+    setActiveTab('home');
   };
 
   const handleUpdateProfile = (updated: CustomerUser) => {
@@ -408,9 +428,13 @@ export const App: React.FC = () => {
 
   const handleUserLogout = () => {
     setCurrentUser(null);
+    setIsAdmin(false);
     setCustomerToken('');
+    setAdminToken('');
     try {
       localStorage.removeItem('animex_current_user');
+      localStorage.removeItem(ADMIN_AUTH_KEY);
+      localStorage.removeItem(ADMIN_SESSION_KEY);
     } catch {}
     setActiveTab('home');
   };
@@ -423,12 +447,15 @@ export const App: React.FC = () => {
   return (
     <LanguageProvider>
       <div className="min-h-screen overflow-x-clip flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300">
+        {activeTab !== 'admin-dashboard' && (
         <Header
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           darkMode={darkMode}
           setDarkMode={setDarkMode}
           currentUser={currentUser}
+          isAdmin={isAdmin}
+          onOpenAdminDashboard={() => setActiveTab('admin-dashboard')}
           wishlistCount={validWishlistIds.length}
           onOpenFavorites={() => {
             setActiveTab('products');
@@ -441,8 +468,9 @@ export const App: React.FC = () => {
           onLogout={handleUserLogout}
           companyInfo={companyInfo}
         />
+        )}
 
-        {activeTab !== 'home' && !activeModalProduct && (
+        {activeTab !== 'home' && activeTab !== 'admin-dashboard' && !activeModalProduct && (
           <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 relative z-20 transition-all">
             <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
               <button
@@ -470,7 +498,22 @@ export const App: React.FC = () => {
         )}
 
         <main className="flex-1">
-          {activeModalProduct ? (
+          {activeTab === 'admin-dashboard' ? (
+            isAdmin ? (
+              <div className="min-h-screen">
+                <Suspense fallback={<div className="min-h-screen flex items-center justify-center font-bold">Loading Admin Dashboard...</div>}>
+                  <AdminApp />
+                </Suspense>
+              </div>
+            ) : (
+              <div className="min-h-screen flex items-center justify-center p-6">
+                <div className="text-center">
+                  <p className="font-bold text-slate-700 dark:text-slate-200">Administrator access required.</p>
+                  <button onClick={() => setActiveTab('home')} className="mt-4 px-4 py-2 rounded-xl bg-animex-blue-600 text-white font-bold">Return Home</button>
+                </div>
+              </div>
+            )
+          ) : activeModalProduct ? (
             <ProductDetailPage
               product={activeModalProduct}
               allProducts={productsList}
@@ -573,6 +616,7 @@ export const App: React.FC = () => {
             <AuthPage
               currentUser={currentUser}
               onLoginSuccess={handleLoginSuccess}
+              onAdminLoginSuccess={handleAdminLoginSuccess}
               onUpdateProfile={handleUpdateProfile}
               onLogout={handleUserLogout}
               onNavigateHome={() => setActiveTab('home')}
@@ -589,7 +633,7 @@ export const App: React.FC = () => {
           )}
         </main>
 
-        <Footer
+        {activeTab !== 'admin-dashboard' && <Footer
           setActiveTab={setActiveTab}
           categories={CATEGORIES as any}
           products={productsList}
@@ -597,7 +641,7 @@ export const App: React.FC = () => {
           setSelectedAnimal={setSelectedAnimal}
           setSelectedDisease={setSelectedDisease}
           companyInfo={companyInfo}
-        />
+        />}
       </div>
     </LanguageProvider>
   );
